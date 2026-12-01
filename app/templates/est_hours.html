@@ -1,0 +1,15 @@
+{% extends "est_base.html" %}
+{% block section %}
+<form method="post" class="card">
+  <h2>Horário de funcionamento</h2>
+  {% for wd in range(7) %}{% set h = hours.get(wd) %}
+  <div class="hours-row">
+    <b>{{ weekdays[wd] }}</b>
+    <label class="check"><input type="checkbox" name="closed_{{ wd }}" {{ 'checked' if h and h.closed }}> Fechado</label>
+    <label>Abre <input type="time" name="open_{{ wd }}" value="{{ h.open_time if h and h.open_time else '09:00' }}"></label>
+    <label>Fecha <input type="time" name="close_{{ wd }}" value="{{ h.close_time if h and h.close_time else '18:00' }}"></label>
+  </div>
+  {% endfor %}
+  <button class="btn primary">Salvar horários</button>
+</form>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "est_base.html" %}
+{% block section %}
+<div class="page-head">
+  <div><h2>{{ conv.customer_name or 'Visitante #' ~ conv.id }}</h2>
+    <p class="muted">{{ conv.channel }} · iniciada em {{ conv.created_at|dt }}{% if conv.customer_phone %} · {{ conv.customer_phone }}{% endif %}</p>
+    {% if conv.handoff_reason %}<p><b>Motivo da transferência:</b> {{ conv.handoff_reason }}</p>{% endif %}</div>
+  <div class="actions">
+    <a class="btn" href="">Atualizar</a>
+    {% if conv.status != 'active' %}<form method="post" action="{{ url_for('admin.conversation_status', est_id=est.id, cid=conv.id) }}"><input type="hidden" name="status" value="active"><button class="btn">Devolver para a IA</button></form>{% endif %}
+    {% if conv.status != 'closed' %}<form method="post" action="{{ url_for('admin.conversation_status', est_id=est.id, cid=conv.id) }}"><input type="hidden" name="status" value="closed"><button class="btn">Encerrar</button></form>{% endif %}
+  </div>
+</div>
+<div class="thread card">
+  {% for m in msgs %}
+  <div class="msg {{ m.role }}"><small>{{ {'user':'Cliente','assistant':'Secretária virtual','human':'Atendente'}[m.role] }} · {{ m.created_at|dt }}</small><p>{{ m.content }}</p></div>
+  {% endfor %}
+</div>
+<form method="post" action="{{ url_for('admin.conversation_reply', est_id=est.id, cid=conv.id) }}" class="card form">
+  <label>Responder como atendente <textarea name="text" rows="3" required></textarea></label>
+  <p class="muted">A resposta aparece no chat do cliente. Para a IA não responder enquanto você atende, mantenha a conversa como "Aguardando atendente".</p>
+  <button class="btn primary">Enviar resposta</button>
+</form>
+{% endblock %}

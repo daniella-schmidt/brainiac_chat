@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Dashboard</h1>
+  <nav class="breadcrumb"><span>Dashboard</span></nav></div>
+
+<div class="kpis">
+  {% with k_class='c1', k_icon='building', k_label='Estabelecimentos', k_value=n_ests, k_sub=None, k_delta=None %}{% include "_kpi.html" %}{% endwith %}
+  {% with k_class='c2', k_icon='chat', k_label='Conversas', k_value=t_conv.total, k_sub=t_conv.recent ~ ' nos últimos 7 dias', k_delta=t_conv.delta %}{% include "_kpi.html" %}{% endwith %}
+  {% with k_class='c3', k_icon='users', k_label='Mensagens', k_value=t_msg.total, k_sub=None, k_delta=t_msg.delta %}{% include "_kpi.html" %}{% endwith %}
+  {% with k_class='c4', k_icon='calendar', k_label='Agendamentos', k_value=t_appt.total, k_sub=None, k_delta=t_appt.delta %}{% include "_kpi.html" %}{% endwith %}
+</div>
+
+<div class="grid-2">
+  <section class="panel"><h2>Últimas conversas</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Cliente</th><th>Estabelecimento</th><th>Canal</th><th>Status</th></tr></thead>
+      {% for c in recent %}
+      <tr><td><div class="person"><span class="avatar-sm" style="--h:{{ (c.customer_name or 'V' ~ c.id)|hue }}">{{ (c.customer_name or 'V')|initial }}</span>
+        <a href="{{ url_for('admin.conversation_detail', est_id=c.establishment_id, cid=c.id) }}">{{ c.customer_name or 'Visitante #' ~ c.id }}</a></div></td>
+        <td>{{ c.est_name }}</td><td>{{ c.channel }}</td>
+        <td><span class="badge {{ c.status }}">{{ {'active':'Com a IA','human_handoff':'Aguardando','closed':'Encerrada'}[c.status] }}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Nenhuma conversa ainda.</td></tr>{% endfor %}
+    </table></div></section>
+
+  <section class="panel"><h2>Estabelecimentos</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>Conversas</th><th>Agend. futuros</th><th>Aguardando</th></tr></thead>
+      {% for e in ests %}
+      <tr><td><a href="{{ url_for('admin.est_overview', est_id=e.id) }}">{{ e.name }}</a><br><span class="muted">{{ e.segment or '—' }}</span></td>
+        <td>{{ e.n_conv }}</td><td>{{ e.n_appt }}</td><td>{{ e.n_handoff }}</td></tr>
+      {% else %}<tr><td colspan="4" class="empty">Crie o primeiro estabelecimento no menu lateral.</td></tr>{% endfor %}
+    </table></div></section>
+</div>
+
+<div class="grid-3">
+  <section class="panel"><h2>Conversas por dia</h2>{% include "_chart.html" %}</section>
+  <section class="panel"><h2>Aguardando atendente</h2>{% include "_waiting.html" %}</section>
+</div>
+{% endblock %}

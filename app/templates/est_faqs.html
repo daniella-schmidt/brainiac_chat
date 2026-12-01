@@ -1,0 +1,13 @@
+{% extends "est_base.html" %}
+{% block section %}
+<form method="post" class="card">
+  <h2>Adicionar pergunta frequente</h2>
+  <label>Pergunta <input name="question" required></label>
+  <label>Resposta <textarea name="answer" rows="3" required></textarea></label>
+  <button class="btn primary">Adicionar pergunta</button>
+</form>
+{% for f in faqs %}
+<div class="card faq"><div><b>{{ f.question }}</b><p>{{ f.answer }}</p></div>
+  <form method="post" action="{{ url_for('admin.faq_delete', est_id=est.id, fid=f.id) }}"><button class="link danger-text">Remover</button></form></div>
+{% else %}<p class="empty">Nenhuma pergunta cadastrada.</p>{% endfor %}
+{% endblock %}

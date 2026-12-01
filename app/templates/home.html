@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brainiac · Secretárias Virtuais</title><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brainiac.svg') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="public">
+  <div class="public-head">
+    <div style="display:flex; gap:.8rem; align-items:center"><span class="logo"><img src="{{ url_for('static', filename='brainiac.svg') }}" alt="Brainiac"></span>
+      <div><h1>Brainiac</h1><span class="muted">Escolha um estabelecimento para conversar com a assistente virtual.</span></div></div>
+    <a class="btn" href="{{ url_for('admin.dashboard') }}">{{ icon('grid', 16) }} Painel administrativo</a>
+  </div>
+  <div class="tiles">
+  {% for e in ests %}
+    <a class="card tile" href="{{ url_for('chat.page', slug=e.slug) }}">
+      <div class="person" style="margin-bottom:.8rem"><span class="avatar" style="--h:{{ e.name|hue }}">{{ e.name|initial }}</span>
+        <div><h2 style="margin:0">{{ e.name }}</h2><span class="muted">{{ e.segment or 'Estabelecimento' }}</span></div></div>
+      <p class="muted" style="margin:0">{% if e.assistant_name %}Atendimento com {{ e.assistant_name }}, assistente virtual{% else %}Atendimento indisponível{% endif %}</p>
+    </a>
+  {% else %}
+    <p class="empty">Nenhum estabelecimento cadastrado. Entre no painel para criar o primeiro, ou rode <code>python seed.py</code> para carregar um exemplo.</p>
+  {% endfor %}
+  </div>
+</main></body></html>

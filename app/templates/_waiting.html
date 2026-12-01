@@ -1,0 +1,14 @@
+{% if waiting %}
+<ul class="waiting">
+  {% for c in waiting %}
+  <li>
+    <span class="avatar-sm" style="--h:{{ (c.customer_name or 'V' ~ c.id)|hue }}">{{ (c.customer_name or 'V')|initial }}</span>
+    <div class="w-body clip"><b class="clip">{{ c.customer_name or 'Visitante #' ~ c.id }}</b><span class="muted clip">{{ c.est_name }}{% if c.handoff_reason %} · {{ c.handoff_reason }}{% endif %}</span></div>
+    <a class="sq ok" href="{{ url_for('admin.conversation_detail', est_id=c.establishment_id, cid=c.id) }}" title="Atender" aria-label="Atender">{{ icon('check', 16) }}</a>
+    <form method="post" action="{{ url_for('admin.conversation_status', est_id=c.establishment_id, cid=c.id) }}">
+      <input type="hidden" name="status" value="closed"><input type="hidden" name="back" value="1">
+      <button class="sq no" title="Encerrar" aria-label="Encerrar">{{ icon('x', 16) }}</button></form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="empty">Nenhuma conversa aguardando atendente.</p>{% endif %}

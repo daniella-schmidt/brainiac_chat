@@ -1,0 +1,18 @@
+{% extends "est_base.html" %}
+{% block section %}
+<form method="post" class="card">
+  <div class="cols">
+    <label>Nome da secretária <input name="name" value="{{ asst.name if asst else '' }}" required></label>
+    <label>Tom de voz
+      <select name="tone">{% for t in tones %}<option {{ 'selected' if asst and asst.tone == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label>Formalidade
+      <select name="formality">{% for t in formalities %}<option {{ 'selected' if asst and asst.formality == t }}>{{ t }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="active" {{ 'checked' if not asst or asst.active }}> Secretária ativa</label>
+  </div>
+  <label>Personalidade <input name="personality" value="{{ asst.personality if asst else '' }}" placeholder="Ex.: calorosa, paciente e objetiva"></label>
+  <label>Mensagem de boas-vindas <textarea name="greeting" rows="2" placeholder="Se vazio, uma saudação padrão será usada">{{ asst.greeting if asst else '' }}</textarea></label>
+  <label>Instruções específicas <textarea name="instructions" rows="7" placeholder="Ex.: Nunca informe valores de procedimentos por aqui; peça para o cliente agendar uma avaliação.">{{ asst.instructions if asst else '' }}</textarea></label>
+  <p class="muted">A secretária sempre se apresenta como assistente virtual e só usa as informações cadastradas neste painel.</p>
+  <button class="btn primary">Salvar secretária</button>
+</form>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Painel{% endblock %} · Brainiac</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brainiac.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="{{ url_for('admin.dashboard') }}">
+      <span class="logo"><img src="{{ url_for('static', filename='brainiac.svg') }}" alt="Brainiac"></span>
+      <span class="brand-text">Brainiac<small>Secretárias Virtuais</small></span>
+    </a>
+    <nav class="nav" aria-label="Menu principal">
+      <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">{{ icon('grid') }}<span>Dashboard</span></a>
+      <div class="nav-title">Estabelecimentos</div>
+      {% for e in nav_ests %}
+        {% set current = est is defined and est and est.id == e.id %}
+        <a href="{{ url_for('admin.est_overview', est_id=e.id) }}" class="{{ 'open' if current }}">{{ icon('building') }}<span>{{ e.name }}</span></a>
+        {% if current %}
+        <div class="subnav">
+          {% for key, label, ep, ic in [
+            ('overview','Indicadores','admin.est_overview','bars'), ('info','Dados','admin.est_info','info'),
+            ('assistant','Secretária','admin.est_assistant','bot'), ('services','Serviços','admin.est_services','tag'),
+            ('hours','Horários','admin.est_hours','clock'), ('faqs','Perguntas frequentes','admin.est_faqs','help'),
+            ('appointments','Agendamentos','admin.est_appointments','calendar'), ('conversations','Conversas','admin.est_conversations','chat')] %}
+            <a href="{{ url_for(ep, est_id=e.id) }}" class="{{ 'active' if section == key }}">{{ icon(ic, 16) }}<span>{{ label }}</span></a>
+          {% endfor %}
+          <a href="{{ url_for('chat.page', slug=est.slug) }}" target="_blank" rel="noopener">{{ icon('external', 16) }}<span>Abrir chat do cliente</span></a>
+        </div>
+        {% endif %}
+      {% endfor %}
+      <a href="{{ url_for('admin.establishment_new') }}" class="{{ 'active' if request.endpoint == 'admin.establishment_new' }}">{{ icon('plus') }}<span>Novo estabelecimento</span></a>
+    </nav>
+    <div class="side-foot"><a href="{{ url_for('home') }}">{{ icon('external') }}<span>Página pública</span></a></div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <span class="crumb">Painel administrativo</span>
+      <div class="top-right">
+        {% if nav_handoff %}<a class="pill-alert" href="{{ url_for('admin.dashboard') }}">{{ icon('chat', 15) }} {{ nav_handoff }} aguardando atendente</a>{% endif %}
+        <div class="user"><span class="avatar-sm" style="--h:260">A</span><div><b>Administrador</b></div></div>
+        <form method="post" action="{{ url_for('admin.logout') }}"><button class="icon-btn" title="Sair" aria-label="Sair">{{ icon('logout') }}</button></form>
+      </div>
+    </header>
+    <main class="content">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+</body>
+</html>

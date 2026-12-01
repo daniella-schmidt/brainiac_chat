@@ -1,0 +1,22 @@
+{% extends "est_base.html" %}
+{% block section %}
+<form method="post" class="card">
+  <div class="cols">
+    <label>Nome <input name="name" value="{{ est.name }}" required></label>
+    <label>Segmento <input name="segment" value="{{ est.segment }}"></label>
+    <label>Endereço do chat (slug) <input name="slug" value="{{ est.slug }}" pattern="[a-z0-9-]+"></label>
+    <label>Telefone <input name="phone" value="{{ est.phone }}"></label>
+    <label>Fuso horário <input name="timezone" value="{{ est.timezone }}"></label>
+    <label>Intervalo entre horários (min) <input type="number" name="slot_minutes" value="{{ est.slot_minutes }}" min="5" max="240"></label>
+    <label>Atendimentos simultâneos <input type="number" name="capacity" value="{{ est.capacity }}" min="1" max="50"></label>
+  </div>
+  <label>Endereço <input name="address" value="{{ est.address }}"></label>
+  <label>Descrição <textarea name="description" rows="3">{{ est.description }}</textarea></label>
+  <label>Outras informações para a secretária (convênios, formas de pagamento, políticas, estacionamento...)
+    <textarea name="extra_info" rows="4">{{ est.extra_info }}</textarea></label>
+  <button class="btn primary">Salvar dados</button>
+</form>
+<form method="post" action="{{ url_for('admin.est_delete', est_id=est.id) }}" onsubmit="return confirm('Remover este estabelecimento e todos os seus dados?')">
+  <button class="btn danger">Remover estabelecimento</button>
+</form>
+{% endblock %}

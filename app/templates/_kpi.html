@@ -1,0 +1,5 @@
+<div class="kpi">
+  <span class="kpi-ico {{ k_class }}">{{ icon(k_icon, 20) }}</span>
+  <div><span class="l">{{ k_label }}</span><strong>{{ k_value }}</strong>{% if k_sub %}<small>{{ k_sub }}</small>{% endif %}</div>
+  {% if k_delta is not none and k_delta is defined %}<span class="delta {{ 'up' if k_delta >= 0 else 'down' }}" title="Últimos 7 dias comparados aos 7 anteriores">{{ '+' if k_delta >= 0 }}{{ k_delta }}%</span>{% endif %}
+</div>

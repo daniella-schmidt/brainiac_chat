@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Brainiac</title><link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brainiac.svg') }}"><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><main class="auth">
+  <form method="post" class="card">
+    <div class="logo"><img src="{{ url_for('static', filename='brainiac.svg') }}" alt="Brainiac"></div>
+    <h1>Painel administrativo</h1>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+    <label>Senha de administrador <input type="password" name="password" required autofocus></label>
+    <button class="btn primary" style="width:100%; justify-content:center">Entrar</button>
+  </form>
+</main></body></html>

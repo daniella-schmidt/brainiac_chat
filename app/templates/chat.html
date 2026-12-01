@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ est.name }} · Atendimento virtual</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brainiac.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="chat-body">
+<div class="chat" id="chat" data-slug="{{ est.slug }}" data-ready="{{ 1 if asst else 0 }}" data-assistant="{{ asst.name if asst else est.name }}">
+  <header class="chat-head">
+    <span class="avatar online" style="--h:262; background: var(--primary)" aria-hidden="true">{{ (asst.name if asst else est.name)|initial }}</span>
+    <div class="who"><b>{{ asst.name if asst else est.name }}</b><span>Online · Assistente virtual · {{ est.name }}</span></div>
+  </header>
+  <div class="chat-notice" id="notice" hidden>Seu atendimento foi encaminhado para a nossa equipe. Aguarde, uma pessoa responderá aqui.</div>
+  <div class="chat-log" id="log" aria-live="polite"></div>
+  <form class="chat-form" id="form" autocomplete="off">
+    <div class="field"><input id="input" placeholder="Digite sua mensagem" maxlength="2000" required aria-label="Mensagem"></div>
+    <button class="send" id="send" title="Enviar" aria-label="Enviar">{{ icon('send', 18) }}</button>
+  </form>
+  <p class="chat-foot">Você está conversando com uma inteligência artificial. Confirme informações importantes com a equipe. · Powered by Brainiac</p>
+</div>
+<script src="{{ url_for('static', filename='chat.js') }}"></script>
+</body>
+</html>

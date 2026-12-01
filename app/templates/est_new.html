@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Novo estabelecimento{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Novo estabelecimento</h1>
+  <nav class="breadcrumb"><a href="{{ url_for('admin.dashboard') }}">Dashboard</a> / <span>Novo estabelecimento</span></nav></div>
+<form method="post" class="card" style="max-width:560px">
+  <label>Nome <input name="name" required autofocus></label>
+  <label>Segmento <input name="segment" placeholder="Ex.: clínica odontológica, salão de beleza"></label>
+  <button class="btn primary">Criar estabelecimento</button>
+</form>
+{% endblock %}

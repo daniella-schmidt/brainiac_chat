@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ est.name }}{% endblock %}
+{% block content %}
+{% set titles = {'overview':'Indicadores','info':'Dados do estabelecimento','assistant':'Secretária virtual','services':'Serviços',
+  'hours':'Horários de funcionamento','faqs':'Perguntas frequentes','appointments':'Agendamentos','conversations':'Conversas'} %}
+<div class="pagehead">
+  <h1>{{ titles[section] }}</h1>
+  <nav class="breadcrumb" aria-label="Você está em">
+    {{ icon('home', 14) if false }}<a href="{{ url_for('admin.dashboard') }}">Dashboard</a> / <a href="{{ url_for('admin.est_overview', est_id=est.id) }}">{{ est.name }}</a> / <span>{{ titles[section] }}</span>
+  </nav>
+</div>
+{% block section %}{% endblock %}
+{% endblock %}

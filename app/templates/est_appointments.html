@@ -1,0 +1,28 @@
+{% extends "est_base.html" %}
+{% block section %}
+<form method="post" class="card">
+  <h2>Novo agendamento manual</h2>
+  <div class="cols">
+    <label>Serviço <select name="service">{% for s in services %}<option>{{ s.name }}</option>{% else %}<option value="">(sem serviço)</option>{% endfor %}</select></label>
+    <label>Data <input type="date" name="date" required></label>
+    <label>Hora <input type="time" name="time" required></label>
+    <label>Cliente <input name="name" required></label>
+    <label>Telefone <input name="phone" required inputmode="tel"></label>
+    <label>Observações <input name="notes"></label>
+  </div>
+  <button class="btn primary">Criar agendamento</button>
+</form>
+<div class="filters">
+  <a href="{{ url_for('admin.est_appointments', est_id=est.id) }}" class="{{ 'active' if not current }}">Todos</a>
+  {% for s in statuses %}<a href="{{ url_for('admin.est_appointments', est_id=est.id, status=s) }}" class="{{ 'active' if current == s }}">{{ s }}</a>{% endfor %}
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Quando</th><th>Cliente</th><th>Serviço</th><th>Origem</th><th>Status</th></tr></thead>
+  {% for a in appts %}
+  <tr><td>{{ a.start_at|dt }}</td><td>{{ a.customer_name }}<br><span class="muted">{{ a.customer_phone }}</span></td>
+    <td>{{ a.service_name or '—' }}</td><td>{{ 'Secretária virtual' if a.source == 'ia' else 'Painel' }}</td>
+    <td><form method="post" action="{{ url_for('admin.appointment_status', est_id=est.id, aid=a.id) }}" class="inline">
+      <select name="status" onchange="this.form.submit()">{% for s in statuses %}<option {{ 'selected' if a.status == s }}>{{ s }}</option>{% endfor %}</select></form></td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Nenhum agendamento encontrado.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

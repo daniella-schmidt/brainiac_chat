@@ -1,0 +1,173 @@
+{% extends "est_base.html" %}
+{% block section %}
+{% set names = {'active':'Com a IA','human_handoff':'Aguardando atendente','closed':'Encerrada'} %}
+<div class="split">
+  <section class="chats" aria-label="Lista de conversas">
+    <div class="chats-head"><h2>Conversas</h2><span class="muted">{{ convs|length }}</span></div>
+    <div class="search">{{ icon('search', 16) }}<input id="q" placeholder="Buscar conversa" aria-label="Buscar conversa"></div>
+    <div class="pills">
+      <a href="{{ url_for('admin.est_conversations', est_id=est.id) }}" class="{{ 'active' if not current }}">Todas</a>
+      <a href="{{ url_for('admin.est_conversations', est_id=est.id, status='human_handoff') }}" class="{{ 'active' if current == 'human_handoff' }}">Aguardando</a>
+      <a href="{{ url_for('admin.est_conversations', est_id=est.id, status='active') }}" class="{{ 'active' if current == 'active' }}">Com a IA</a>
+      <a href="{{ url_for('admin.est_conversations', est_id=est.id, status='closed') }}" class="{{ 'active' if current == 'closed' }}">Encerradas</a>
+    </div>
+    <div class="chat-items" id="items">
+      {% for c in convs %}{% set nm = c.customer_name or 'Visitante #' ~ c.id %}
+      <a class="chat-item {{ 'sel' if conv and conv.id == c.id }}" title="{{ c.updated_at|dt }}"
+         href="{{ url_for('admin.conversation_detail', est_id=est.id, cid=c.id, status=current or None) }}"
+         data-search="{{ (nm ~ ' ' ~ (c.last_msg or ''))|lower }}">
+        <span class="avatar" style="--h:{{ nm|hue }}">{{ nm|initial }}</span>
+        <div class="ci-body">
+          <div class="ci-top"><b class="clip">{{ nm }}</b><time>{{ c.updated_at[11:16] }}</time></div>
+          <div class="ci-bot"><span class="clip">{{ c.last_msg or '—' }}</span>{% if c.status == 'human_handoff' %}<span class="dot warn" title="Aguardando atendente"></span>{% endif %}</div>
+        </div>
+      </a>
+      {% else %}<p class="empty">Nenhuma conversa encontrada.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="pane">
+  {% if conv %}{% set nm = conv.customer_name or 'Visitante #' ~ conv.id %}
+    <div class="pane-head">
+      <span class="avatar" style="--h:{{ nm|hue }}">{{ nm|initial }}</span>
+      <div class="who"><b>{{ nm }}</b><br><span>{{ conv.channel }}{% if conv.customer_phone %} · {{ conv.customer_phone }}{% endif %}{% if conv.topic %} · {{ conv.topic|replace('_',' ') }}{% endif %} · iniciada em {{ conv.created_at|dt }}</span></div>
+      <span class="badge {{ conv.status }}">{{ names[conv.status] }}</span>
+      {% if conv.status != 'active' %}<form method="post" action="{{ url_for('admin.conversation_status', est_id=est.id, cid=conv.id) }}"><input type="hidden" name="status" value="active"><button class="btn sm">Devolver para a IA</button></form>{% endif %}
+      {% if conv.status != 'closed' %}<form method="post" action="{{ url_for('admin.conversation_status', est_id=est.id, cid=conv.id) }}"><input type="hidden" name="status" value="closed"><button class="btn sm">Encerrar</button></form>{% endif %}
+    </div>
+    {% if conv.handoff_reason %}<div class="notice"><b>Motivo da transferência:</b> {{ conv.handoff_reason }}</div>{% endif %}
+
+    <div class="thread" id="thread"
+         data-poll="{{ url_for('admin.conversation_poll', est_id=est.id, cid=conv.id) }}"
+         data-reply="{{ url_for('admin.conversation_reply', est_id=est.id, cid=conv.id) }}"
+         data-last="{{ (msgs|last).id if msgs else 0 }}"
+         data-status="{{ conv.status }}"
+         data-name="{{ nm }}" data-hue="{{ nm|hue }}" data-initial="{{ nm|initial }}">
+      {% for m in msgs %}{% set out = m.role != 'user' %}
+      <div class="msgrow {{ 'out' if out else 'in' }}">
+        {% if not out %}<span class="avatar sm" style="--h:{{ nm|hue }}">{{ nm|initial }}</span>{% endif %}
+        <div class="mcol">
+          <div class="meta"><b>{{ nm if not out else ('Atendente' if m.role == 'human' else 'Secretária virtual') }}</b><i>•</i>{{ m.created_at[11:16] }}</div>
+          <div class="bubble {{ m.role }}">{{ m.content }}</div>
+        </div>
+        {% if out %}<span class="avatar sm bot">{% if m.role == 'assistant' %}{{ icon('bot', 16) }}{% else %}A{% endif %}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <template id="bot-ico">{{ icon('bot', 16) }}</template>
+
+    <form class="composer" id="composer" method="post" action="{{ url_for('admin.conversation_reply', est_id=est.id, cid=conv.id) }}">
+      <input name="text" id="replytext" placeholder="Responder como atendente" required maxlength="2000" autocomplete="off" aria-label="Responder como atendente">
+      <button class="send" title="Enviar" aria-label="Enviar">{{ icon('send', 18) }}</button>
+    </form>
+  {% else %}
+    <div class="blank"><p>{{ icon('chat', 36) }}</p><p>Selecione uma conversa para ver as mensagens.</p></div>
+  {% endif %}
+  </section>
+</div>
+
+<script>
+  (function () {
+    // busca na lista
+    var q = document.getElementById("q");
+    q.addEventListener("input", function () {
+      var v = q.value.trim().toLowerCase();
+      document.querySelectorAll("#items .chat-item").forEach(function (el) {
+        el.style.display = el.dataset.search.indexOf(v) === -1 ? "none" : "";
+      });
+    });
+
+    // chat ao vivo
+    var thread = document.getElementById("thread");
+    if (!thread) return;
+    thread.scrollTop = thread.scrollHeight;
+
+    var form = document.getElementById("composer");
+    var input = document.getElementById("replytext");
+    var sendBtn = form.querySelector("button");
+    var lastId = parseInt(thread.dataset.last, 10) || 0;
+    var status = thread.dataset.status;
+    var polling = false, sending = false;
+
+    function el(tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;   // textContent evita injeção de HTML
+      return e;
+    }
+
+    function addMessage(m) {
+      var out = m.role !== "user";
+      var row = el("div", "msgrow " + (out ? "out" : "in"));
+
+      if (!out) {
+        var av = el("span", "avatar sm", thread.dataset.initial);
+        av.style.setProperty("--h", thread.dataset.hue);
+        row.appendChild(av);
+      }
+
+      var col = el("div", "mcol");
+      var meta = el("div", "meta");
+      var who = out ? (m.role === "human" ? "Atendente" : "Secretária virtual") : thread.dataset.name;
+      meta.appendChild(el("b", "", who));
+      meta.appendChild(el("i", "", "•"));
+      meta.appendChild(document.createTextNode((m.created_at || "").slice(11, 16)));
+      col.appendChild(meta);
+      col.appendChild(el("div", "bubble " + m.role, m.content));
+      row.appendChild(col);
+
+      if (out) {
+        var bot = el("span", "avatar sm bot");
+        if (m.role === "assistant") {
+          bot.appendChild(document.getElementById("bot-ico").content.cloneNode(true));
+        } else {
+          bot.textContent = "A";
+        }
+        row.appendChild(bot);
+      }
+      thread.appendChild(row);
+    }
+
+    async function poll() {
+      if (polling) return;
+      polling = true;
+      try {
+        var res = await fetch(thread.dataset.poll + "?after=" + lastId);
+        if (!res.ok) return;
+        var data = await res.json();
+        var atBottom = thread.scrollTop + thread.clientHeight >= thread.scrollHeight - 60;
+        data.messages.forEach(function (m) {
+          if (m.id > lastId) { addMessage(m); lastId = m.id; }
+        });
+        if (data.messages.length && atBottom) thread.scrollTop = thread.scrollHeight;
+        if (data.status !== status) { location.reload(); }   // atualiza badge e botões
+      } catch (e) { /* tenta de novo no próximo ciclo */ }
+      finally { polling = false; }
+    }
+
+    form.addEventListener("submit", async function (ev) {
+      ev.preventDefault();
+      var text = input.value.trim();
+      if (!text || sending) return;
+      sending = true; sendBtn.disabled = true;
+      try {
+        var res = await fetch(thread.dataset.reply, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text })
+        });
+        if (res.ok) {
+          input.value = "";
+          polling = false;
+          await poll();
+          thread.scrollTop = thread.scrollHeight;
+        }
+      } finally {
+        sending = false; sendBtn.disabled = false; input.focus();
+      }
+    });
+
+    setInterval(poll, 3000);
+  })();
+</script>
+{% endblock %}
