@@ -74,6 +74,20 @@ def test_admin_requires_login_and_pages_render():
         assert c.get(path).status_code == 200, path
 
 
+def test_back_buttons_point_to_parent_screen():
+    app = make_app()
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    with app.app_context():
+        db.execute("INSERT INTO conversations (establishment_id, channel, session_token) VALUES (1, 'web', 'tok')")
+    for path, parent in [("/admin/e/1/services", '"/admin/e/1/"'), ("/admin/e/1/", '"/admin/"'),
+                         ("/admin/e/1/conversations/1", '"/admin/e/1/conversations"'),
+                         ("/admin/establishments/new", '"/admin/"'), ("/chat/demo", '"/"')]:
+        html = c.get(path).get_data(as_text=True)
+        # pega a tag <a> que contém o primeiro "Voltar" da página e confere o href
+        assert f'href={parent}' in html.split("Voltar")[0].rsplit("<a", 1)[-1], path
+
+
 def test_webhook_auth():
     app = make_app()
     c = app.test_client()

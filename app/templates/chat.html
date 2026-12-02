@@ -10,6 +10,7 @@
 <body class="chat-body">
 <div class="chat" id="chat" data-slug="{{ est.slug }}" data-ready="{{ 1 if asst else 0 }}" data-assistant="{{ asst.name if asst else est.name }}">
   <header class="chat-head">
+    <a class="icon-btn" href="{{ url_for('home') }}" title="Voltar" aria-label="Voltar para a página inicial">{{ icon('back') }}</a>
     <span class="avatar online" style="--h:262; background: var(--primary)" aria-hidden="true">{{ (asst.name if asst else est.name)|initial }}</span>
     <div class="who"><b>{{ asst.name if asst else est.name }}</b><span>Online · Assistente virtual · {{ est.name }}</span></div>
   </header>

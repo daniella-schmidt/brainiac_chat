@@ -20,7 +20,9 @@ PATHS = {
     "send": '<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',
     "search": '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
     "users": '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
-    "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+    "back": '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    "menu": '<path d="M3 6h18M3 12h18M3 18h18"/>',
+    "trash":'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
 }
 
 

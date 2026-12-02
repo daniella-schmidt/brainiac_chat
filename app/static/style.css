@@ -52,6 +52,9 @@ h1 { font-size: 1.55rem; margin: 0; font-weight: 700; } h2 { font-size: 1.1rem; 
 .pagehead { margin-bottom: 1.3rem; }
 .breadcrumb { display: flex; gap: .5rem; align-items: center; color: var(--muted); font-size: .88rem; margin-top: .25rem; }
 .breadcrumb a { color: var(--violet); text-decoration: none; }
+.back { display: inline-flex; align-items: center; gap: .35rem; margin-bottom: .6rem; font-size: .88rem; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--violet); }
+.menu-btn { display: none; }
 
 /* ===== avatares ===== */
 .avatar, .avatar-sm { display: grid; place-items: center; flex: none; border-radius: 50%; font-weight: 700; color: #fff;
@@ -182,11 +185,14 @@ input[type=time], input[type=date] { color-scheme: dark; }
 
 @media (max-width: 960px) {
   .app { grid-template-columns: 1fr; }
-  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem; border-right: 0; border-bottom: 1px solid var(--line); }
-  .brand { padding: 0 .5rem 0 0; } .brand-text small, .side-foot, .nav-title { display: none; }
-  .nav { flex-direction: row; flex-wrap: wrap; } .subnav { flex-direction: row; flex-wrap: wrap; margin: 0; padding: 0; border: 0; }
-  .content { padding: 1rem; } .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  .split { grid-template-columns: 1fr; height: auto; } .chats { max-height: 320px; border-right: 0; border-bottom: 1px solid var(--line); }
+  /* menu vira gaveta: fechado mostra só a marca e o botão */
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: .6rem .8rem; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 0; } .brand-text small { display: none; }
+  .menu-btn { display: grid; }
+  .side .nav, .side .side-foot { display: none; flex-basis: 100%; }
+  .side.open .nav, .side.open .side-foot { display: flex; margin-top: .6rem; }
+  .top { padding: .6rem 1rem; justify-content: flex-end; } .crumb, .user div { display: none; }
+  .content { padding: 1rem; } .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }  .split { grid-template-columns: 1fr; height: auto; } .chats { max-height: 320px; border-right: 0; border-bottom: 1px solid var(--line); }
   .pane { min-height: 480px; } .msgrow { max-width: 92%; }
   .topics li { grid-template-columns: 7rem 1fr 2rem; } .hours-row { grid-template-columns: 1fr 1fr; } .hours-row b { grid-column: 1 / -1; }
 }

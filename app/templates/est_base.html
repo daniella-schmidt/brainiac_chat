@@ -3,7 +3,11 @@
 {% block content %}
 {% set titles = {'overview':'Indicadores','info':'Dados do estabelecimento','assistant':'Secretária virtual','services':'Serviços',
   'hours':'Horários de funcionamento','faqs':'Perguntas frequentes','appointments':'Agendamentos','conversations':'Conversas'} %}
+{% if conv is defined and conv %}{% set back_url, back_label = url_for('admin.est_conversations', est_id=est.id), 'Conversas' %}
+{% elif section != 'overview' %}{% set back_url, back_label = url_for('admin.est_overview', est_id=est.id), est.name %}
+{% else %}{% set back_url, back_label = url_for('admin.dashboard'), 'Dashboard' %}{% endif %}
 <div class="pagehead">
+  <a class="back" href="{{ back_url }}">{{ icon('back', 16) }} Voltar para {{ back_label }}</a>
   <h1>{{ titles[section] }}</h1>
   <nav class="breadcrumb" aria-label="Você está em">
     {{ icon('home', 14) if false }}<a href="{{ url_for('admin.dashboard') }}">Dashboard</a> / <a href="{{ url_for('admin.est_overview', est_id=est.id) }}">{{ est.name }}</a> / <span>{{ titles[section] }}</span>
