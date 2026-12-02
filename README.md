@@ -85,10 +85,11 @@ tests/test_smoke.py           testes automatizados (Gemini simulado)
 
 ```powershell
 # 1. entre na pasta do projeto
-cd caminho\para\secretarias_virtuais_gemini
+cd caminho\para\brainiac_chat
 
 # 2. crie e ative o ambiente virtual
-python -m venv .venv
+#    (no Windows use "py"; "python" só funciona depois que o .venv estiver ativo)
+py -m venv .venv
 .venv\Scripts\activate
 
 # 3. instale as dependências
@@ -109,10 +110,14 @@ python run.py
 Se o PowerShell bloquear a ativação do ambiente virtual, rode uma vez:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
+Se aparecer `Python was not found; run without arguments to install from the Microsoft Store`, o comando
+`python` está apontando para o atalho da Microsoft Store. Use `py` no lugar de `python` para criar o `.venv`
+(o lançador `py` vem com o instalador do python.org).
+
 ### Passo a passo (Linux / macOS)
 
 ```bash
-cd secretarias_virtuais_gemini
+cd brainiac_chat
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -137,7 +142,7 @@ A senha do painel é a definida em `ADMIN_PASSWORD` no `.env`.
 ```
 GEMINI_API_KEY=cole_sua_chave_aqui
 GEMINI_MODEL=gemini-3.8-flash
-GEMINI_FALLBACK_MODELS=gemini-3.7-flash,gemini-3.6-flash
+GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.5-flash-lite
 SECRET_KEY=troque-por-um-texto-longo-e-aleatorio
 ADMIN_PASSWORD=troque-esta-senha
 WEBHOOK_TOKEN=

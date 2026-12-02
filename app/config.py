@@ -10,7 +10,7 @@ class Config:
     DATABASE = os.getenv("DATABASE_PATH", os.path.join(BASE_DIR, "instance", "secretaria.db"))
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-    GEMINI_FALLBACK_MODELS = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.7-flash,gemini-2.5-flash")
+    GEMINI_FALLBACK_MODELS = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.6-flash,gemini-3.5-flash-lite")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
     WEBHOOK_TOKEN = os.getenv("WEBHOOK_TOKEN", "")
     HISTORY_LIMIT = 30          # mensagens enviadas ao Gemini como contexto

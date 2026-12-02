@@ -93,4 +93,14 @@ def generate_reply(system_prompt: str, history: list[tuple[str, str]], tools: li
                     break
                 if exc.code == 400 and fast and "think" in str(exc).lower():
                     _no_think.add(model)
-                    continue                 # tenta o mesmo modelo sem thinking_budget                # tenta o mesmo modelo sem
+                    continue                 # tenta o mesmo modelo sem thinking_budget
+                if exc.code in (429, 500, 503, 504):
+                    _cool[model] = time.time() + COOLDOWN   # sobrecarregado: fica 60 segundos de lado e o sistema passa direto para o próximo modelo.
+                break
+            except Exception as exc:         # timeout, rede etc.
+                last_exc = exc
+                log.warning("Gemini FALHA: modelo=%s tempo=%.1fs erro=%r", model, time.perf_counter() - t0, exc)
+                _cool[model] = time.time() + COOLDOWN
+                break
+
+    raise RuntimeError("Nenhum modelo do Gemini respondeu") from last_exc
