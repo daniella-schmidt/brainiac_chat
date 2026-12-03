@@ -146,6 +146,7 @@ GEMINI_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.5-flash-lite
 SECRET_KEY=troque-por-um-texto-longo-e-aleatorio
 ADMIN_PASSWORD=troque-esta-senha
 WEBHOOK_TOKEN=
+GOOGLE_CALENDAR_ID=
 ```
 
 | Variável | Para que serve |
@@ -157,6 +158,8 @@ WEBHOOK_TOKEN=
 | `ADMIN_PASSWORD` | Senha do painel administrativo |
 | `WEBHOOK_TOKEN` | Senha do webhook de canais externos (deixe vazio se não usar) |
 | `DATABASE_PATH` | (opcional) caminho do arquivo SQLite |
+| `GOOGLE_CALENDAR_ID` | (opcional) ID da agenda do Google que recebe os agendamentos. Vazio = desligado (veja a seção 8) |
+| `GOOGLE_CREDENTIALS_FILE` | (opcional) caminho da chave JSON da conta de serviço. Padrão: `instance/google-calendar.json` |
 
 Os nomes dos modelos mudam com o tempo e dependem da sua conta. A lista atual está em
 https://ai.google.dev/gemini-api/docs/models. Depois de editar o `.env`, reinicie o `python run.py`.
@@ -224,7 +227,89 @@ com atendimento humano. Para testes locais com WhatsApp é preciso expor o servi
 
 ---
 
-## 8. Limitações e próximos passos
+## 8. Integração com o Google Calendar (opcional)
+
+Cada agendamento criado, remarcado ou cancelado (pela IA ou pelo painel) vira, muda ou some como evento numa
+agenda do Google. É mão única: o banco do Brainiac continua sendo a fonte da verdade, e mexer no evento direto
+na agenda não altera o agendamento. Se o Google falhar, o agendamento é salvo do mesmo jeito (o erro aparece no
+terminal).
+
+**É opcional.** Sem configurar nada o projeto roda normalmente, só sem a agenda. Ao iniciar o `python run.py`,
+o terminal mostra uma destas linhas:
+
+```
+Google Calendar: desligado (GOOGLE_CALENDAR_ID vazio no .env)
+Google Calendar: DESLIGADO, arquivo de credenciais não encontrado: ...
+Google Calendar: ligado (xxxx@group.calendar.google.com)
+```
+
+A integração precisa de duas coisas, que **nunca vão para o GitHub**:
+
+| O quê | Onde fica | É segredo? |
+|---|---|---|
+| Chave da conta de serviço (arquivo JSON) | `instance/google-calendar.json` | **Sim**, funciona como uma senha |
+| ID da agenda | linha `GOOGLE_CALENDAR_ID=` no `.env` | Não |
+
+Escolha um dos caminhos abaixo.
+
+### Caminho A: usar a agenda do grupo ("Brainiac Demo")
+
+O jeito mais rápido. Todo mundo grava na mesma agenda, que já está configurada.
+
+1. Atualize o projeto e as dependências (a integração usa `google-auth` e `requests`):
+   ```powershell
+   git pull
+   .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+2. Peça ao Gabriel o arquivo da chave e o ID da agenda **por mensagem privada** (nunca pelo GitHub, issue ou
+   grupo aberto).
+3. Salve o arquivo exatamente como `instance\google-calendar.json`, dentro da pasta do projeto.
+   > No Windows, o Explorer esconde a extensão: se você renomear para `google-calendar.json`, o arquivo vira
+   > `google-calendar.json.json` e não é encontrado. Ative **Exibir > Mostrar > Extensões de nomes de arquivos**
+   > ou mova pelo PowerShell:
+   > `Move-Item "$HOME\Downloads\ARQUIVO-RECEBIDO.json" "instance\google-calendar.json"`
+4. No `.env`, preencha a linha `GOOGLE_CALENDAR_ID=` com o ID recebido.
+5. Reinicie o `python run.py` e confira a linha `Google Calendar: ligado`.
+6. Para ver os eventos, peça ao Gabriel para compartilhar a agenda "Brainiac Demo" com o seu e-mail
+   (permissão **Ver todos os detalhes do evento**).
+
+Como cada pessoa tem o próprio banco (`instance/secretaria.db`), os eventos de todo mundo aparecem misturados na
+mesma agenda. Cada um só altera ou cancela os eventos que o seu próprio Brainiac criou.
+
+### Caminho B: configurar a sua própria agenda
+
+Para usar uma agenda sua, separada da do grupo.
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), escolha ou crie um projeto e ative a
+   **Google Calendar API** (menu **APIs e serviços > Biblioteca**).
+2. Em **IAM e administrador > Contas de serviço**, no **mesmo projeto**, clique em **Criar conta de serviço**.
+   Dê um nome (ex.: `brainiac-calendar`) e **não** escolha papéis: o acesso vem do compartilhamento da agenda.
+3. Abra a conta criada, aba **Chaves > Adicionar chave > Criar nova chave > JSON**. O navegador baixa o arquivo.
+4. Salve como `instance\google-calendar.json` (veja o aviso sobre a extensão no Caminho A, passo 3).
+5. No [Google Agenda](https://calendar.google.com) pelo computador, crie uma agenda separada para os testes:
+   <https://calendar.google.com/calendar/r/settings/createcalendar> (o app de celular não cria agendas).
+6. Nas **Configurações e compartilhamento** dessa agenda:
+   - em **Compartilhar com pessoas e grupos específicos**, adicione o e-mail da conta de serviço (campo
+     `client_email` dentro do JSON) com a permissão **Fazer alterações nos eventos**;
+   - em **Integrar agenda**, copie o **ID da agenda** e coloque no `.env`: `GOOGLE_CALENDAR_ID=...`.
+7. Reinicie o `python run.py` e confira a linha `Google Calendar: ligado`.
+
+### Problemas comuns com o Google Calendar
+
+| Sintoma | Causa e solução |
+|---|---|
+| `DESLIGADO, arquivo de credenciais não encontrado` | O arquivo não está em `instance\google-calendar.json`. Confira se não virou `google-calendar.json.json` (veja a extensão). |
+| `No module named 'google'` ou `'requests'` | Rode `pip install -r requirements.txt` com o `.venv` ativo. |
+| Agendou mas o evento não aparece; terminal mostra `403 Client Error` | A agenda não foi compartilhada com o `client_email`, ou foi compartilhada só com permissão "Ver". Use **Fazer alterações nos eventos**. Também pode ser a Calendar API desativada no projeto da chave. |
+| Terminal mostra `404 Client Error` | `GOOGLE_CALENDAR_ID` errado. Copie de novo em **Integrar agenda** (sem espaços no fim). |
+| "A criação de chaves de conta de serviço está desativada" | Política de conta institucional (e-mail da faculdade). Use uma conta Gmail pessoal. |
+| O evento aparece em outro horário | O fuso vem do estabelecimento (padrão `America/Sao_Paulo`). Confira o fuso da agenda nas configurações do Google Agenda. |
+| Mudei o evento direto no Google e o Brainiac não mudou | É esperado: a sincronização é só Brainiac → Google. |
+
+---
+
+## 9. Limitações e próximos passos
 
 Este projeto é uma demonstração. Antes de uso real, considere:
 - Trocar `SECRET_KEY` e `ADMIN_PASSWORD` e publicar apenas com HTTPS (o servidor do `run.py` é de desenvolvimento).
@@ -232,4 +317,4 @@ Este projeto é uma demonstração. Antes de uso real, considere:
 - Migrar para PostgreSQL (basta adaptar `app/db.py`).
 - Respostas de atendentes no painel aparecem só no chat web; canais externos precisam de envio próprio.
 - Definir política de retenção e privacidade dos dados dos clientes (LGPD).
-- Ideias: lembretes de agendamento, agenda por profissional, integração com Google Calendar, envio de relatórios.
+- Ideias: lembretes de agendamento, agenda por profissional, envio de relatórios.

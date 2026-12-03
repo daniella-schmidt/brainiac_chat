@@ -5,11 +5,13 @@ from datetime import timedelta
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from app import create_app, db
 from app.services import scheduling, assistant, gemini_service
+from app.integrations import calendar_sync
 
 
 def make_app():
     tmp = tempfile.mkdtemp()
-    app = create_app({"DATABASE": os.path.join(tmp, "t.db"), "TESTING": True, "WEBHOOK_TOKEN": "tok"})
+    app = create_app({"DATABASE": os.path.join(tmp, "t.db"), "TESTING": True, "WEBHOOK_TOKEN": "tok",
+                      "GOOGLE_CALENDAR_ID": ""})   # nunca chamar o Google de verdade nos testes
     with app.app_context():
         est = db.execute("INSERT INTO establishments (slug, name) VALUES ('demo','Demo')")
         db.execute("INSERT INTO assistants (establishment_id, name) VALUES (?, 'Ana')", (est,))
@@ -93,3 +95,130 @@ def test_webhook_auth():
     c = app.test_client()
     assert c.post("/webhooks/channel", json={}).status_code == 401
     assert c.post("/webhooks/channel", json={"slug": "demo"}, headers={"X-Webhook-Token": "tok"}).status_code == 400
+
+
+class FakeGoogle:
+    """Faz o papel da API do Google Calendar: guarda os eventos em memória e anota as chamadas."""
+    def __init__(self, fail=False):
+        self.events, self.calls, self.fail, self.n = {}, [], fail, 0
+
+    def request(self, method, url, json=None, timeout=None):
+        assert timeout, "toda chamada ao Google precisa de timeout"
+        self.calls.append(method)
+        if self.fail:
+            raise ConnectionError("Google fora do ar")
+        event_id = url.rsplit("/events", 1)[1].lstrip("/")
+        status, body = 200, {}
+        if method == "POST":
+            self.n += 1
+            event_id = f"ev{self.n}"
+            self.events[event_id] = json
+            body = {"id": event_id}
+        elif event_id not in self.events:
+            status = 404
+        elif method == "PATCH":
+            self.events[event_id] = json
+        elif method == "DELETE":
+            del self.events[event_id]
+
+        class Resp:
+            status_code = status
+            def json(self): return body
+            def raise_for_status(self):
+                if status >= 400: raise RuntimeError(status)
+        return Resp()
+
+
+def _with_fake_google(monkeypatch, fake):
+    monkeypatch.setattr(calendar_sync, "provider",
+                        calendar_sync.GoogleCalendarProvider("x.json", "agenda@group.calendar.google.com", session=fake))
+
+
+def _event_id(aid):
+    return db.query("SELECT google_event_id FROM appointments WHERE id = ?", (aid,), one=True)["google_event_id"]
+
+
+def test_google_calendar_follows_appointments(monkeypatch):
+    app, fake = make_app(), FakeGoogle()
+    _with_fake_google(monkeypatch, fake)
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        aid = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")["agendamento_id"]
+        ev = fake.events[_event_id(aid)]
+        assert ev["summary"].startswith("Corte · Maria")
+        assert ev["start"] == {"dateTime": f"{day}T09:00:00", "timeZone": "America/Sao_Paulo"}
+        assert ev["end"]["dateTime"] == f"{day}T09:30:00"
+
+        scheduling.reschedule_appointment(1, aid, "49999991111", day, "10:00")
+        assert fake.events[_event_id(aid)]["start"]["dateTime"] == f"{day}T10:00:00"
+
+        scheduling.cancel_appointment(1, aid, "49999991111")
+        assert fake.events == {} and _event_id(aid) is None
+
+
+def test_admin_status_change_syncs_google(monkeypatch):
+    app, fake = make_app(), FakeGoogle()
+    _with_fake_google(monkeypatch, fake)
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        aid = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")["agendamento_id"]
+    c.post(f"/admin/e/1/appointments/{aid}/status", data={"status": "cancelado"})
+    assert fake.events == {}                         # cancelar pelo painel tira da agenda
+    c.post(f"/admin/e/1/appointments/{aid}/status", data={"status": "agendado"})
+    assert len(fake.events) == 1                     # reativar põe de volta
+
+
+def test_google_failure_does_not_block_scheduling(monkeypatch):
+    app, fake = make_app(), FakeGoogle(fail=True)
+    _with_fake_google(monkeypatch, fake)
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        r = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")
+        assert r["ok"] and fake.calls == ["POST"]
+        assert scheduling.cancel_appointment(1, r["agendamento_id"], "49999991111")["ok"]
+
+
+def test_old_database_gets_google_event_id_column():
+    import sqlite3
+    path = os.path.join(tempfile.mkdtemp(), "old.db")
+    old = sqlite3.connect(path)   # banco criado antes da integração, sem a coluna nova
+    old.execute("""CREATE TABLE appointments (id INTEGER PRIMARY KEY, establishment_id INTEGER, service_id INTEGER,
+                   customer_name TEXT, customer_phone TEXT, start_at TEXT, end_at TEXT, status TEXT, notes TEXT,
+                   source TEXT, conversation_id INTEGER, created_at TEXT)""")
+    old.commit(); old.close()
+    app = create_app({"DATABASE": path, "TESTING": True, "GOOGLE_CALENDAR_ID": ""})
+    with app.app_context():
+        cols = {r["name"] for r in db.query("PRAGMA table_info(appointments)")}
+    assert "google_event_id" in cols
+
+
+def test_gemini_retries_without_thinking_on_generic_400(monkeypatch):
+    """gemini-3.5-flash-lite recusa thinking_budget=0 com um 400 genérico ("invalid argument"), sem citar
+    "think" na mensagem. A reserva precisa tentar de novo sem thinking em vez de desistir do modelo."""
+    from google.genai import errors
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            if config.thinking_config is not None:
+                raise errors.ClientError(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT",
+                                                         "message": "Request contains an invalid argument."}})
+            class R: text = "oi"
+            return R()
+
+    class Client: models = Models()
+
+    monkeypatch.setattr(gemini_service, "_get_client", lambda *a: Client())
+    monkeypatch.setattr(gemini_service, "_no_think", set())
+    app = make_app()
+    app.config.update(GEMINI_API_KEY="x", GEMINI_MODEL="lite", GEMINI_FALLBACK_MODELS="")
+    with app.app_context():
+        assert gemini_service.generate_reply("sistema", [("user", "oi")], []) == "oi"
+
+
+def test_rich_shows_bold_without_injecting_html():
+    from app.ui import rich
+    assert rich("a **Limpeza** às **08:00**") == "a <strong>Limpeza</strong> às <strong>08:00</strong>"
+    assert rich("* um\n* dois") == "• um\n• dois"
+    assert rich("**<script>x</script>**") == "<strong>&lt;script&gt;x&lt;/script&gt;</strong>"

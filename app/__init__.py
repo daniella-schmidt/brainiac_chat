@@ -15,9 +15,12 @@ def create_app(config: dict | None = None) -> Flask:
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     db.init_app(app)
+    from .integrations import calendar_sync
+    calendar_sync.configure(app)
     app.jinja_env.filters["dt"] = format_dt
     app.jinja_env.filters["hue"] = ui.hue
     app.jinja_env.filters["initial"] = ui.initial
+    app.jinja_env.filters["rich"] = ui.rich
     app.jinja_env.globals["icon"] = ui.icon
 
     from .routes.admin import bp as admin_bp

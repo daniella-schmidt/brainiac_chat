@@ -30,7 +30,7 @@
     meta.append(who, " • " + (time || clock()));
     const bubble = document.createElement("div");
     bubble.className = "bubble " + (mine ? "me" : role === "human" ? "human" : "");
-    bubble.textContent = text;
+    fillRich(bubble, text);
     col.append(meta, bubble);
     row.appendChild(col);
     log.appendChild(row);

@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     notes TEXT DEFAULT '',
     source TEXT NOT NULL DEFAULT 'ia',   -- ia|admin
     conversation_id INTEGER,
+    google_event_id TEXT,                -- id do evento no Google Calendar (se a integração estiver ligada)
     created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_appt_est_start ON appointments(establishment_id, start_at);
@@ -121,6 +122,10 @@ def close_db(_exc=None):
 def init_db():
     conn = get_db()
     conn.executescript(SCHEMA)
+    # CREATE TABLE IF NOT EXISTS não altera bancos antigos: colunas novas entram aqui
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(appointments)")}
+    if "google_event_id" not in cols:
+        conn.execute("ALTER TABLE appointments ADD COLUMN google_event_id TEXT")
     conn.commit()
 
 

@@ -1,5 +1,7 @@
 """Ícones SVG (estilo linha) e filtros usados nos templates."""
-from markupsafe import Markup
+import re
+
+from markupsafe import Markup, escape
 
 PATHS = {
     "grid": '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
@@ -63,3 +65,10 @@ def smooth_area(values: list[int], width: int = 640, height: int = 240):
     yticks = [{"y": height - bottom - (height - top - bottom) * k * step / top_tick, "label": k * step} for k in range(5)]
     return {"line": d, "area": area, "xs": xs, "ys": ys, "yticks": yticks,
             "w": width, "h": height, "left": left, "right": width - right, "base": hi}
+
+
+def rich(text: str) -> Markup:
+    """**texto** vira negrito e "* item" vira "• item". Escapa antes: mensagem de cliente não injeta HTML.
+    Mesma regra de app/static/rich.js."""
+    safe = re.sub(r"^(\s*)\* ", r"\1• ", str(escape(text or "")), flags=re.M)
+    return Markup(re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", safe, flags=re.S))

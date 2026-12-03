@@ -91,7 +91,8 @@ def generate_reply(system_prompt: str, history: list[tuple[str, str]], tools: li
                 if exc.code == 404:
                     _dead.add(model)
                     break
-                if exc.code == 400 and fast and "think" in str(exc).lower():
+                # alguns modelos (ex.: 3.5-flash-lite) recusam thinking_budget=0 com um 400 genérico, sem citar "think"
+                if exc.code == 400 and fast:
                     _no_think.add(model)
                     continue                 # tenta o mesmo modelo sem thinking_budget
                 if exc.code in (429, 500, 503, 504):

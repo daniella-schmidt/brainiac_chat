@@ -19,6 +19,9 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Chave da conta de serviço do Google Calendar (se alguém salvar fora de instance/)
+google-calendar*.json
+
 # Banco de dados e arquivos locais do Flask
 instance/
 *.db

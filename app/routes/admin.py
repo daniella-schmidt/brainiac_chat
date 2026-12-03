@@ -9,6 +9,7 @@ from ..services import scheduling, conversation as conv_svc
 from ..services.assistant import TOPICS
 from ..utils import slugify
 from .. import ui
+from ..integrations import calendar_sync
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -338,6 +339,8 @@ def appointment_status(est_id, aid):
     new = request.form.get("status")
     if new in APPT_STATUS:
         db.execute("UPDATE appointments SET status = ? WHERE id = ? AND establishment_id = ?", (new, aid, est_id))
+        hook = calendar_sync.provider.on_cancelled if new == "cancelado" else calendar_sync.provider.on_updated
+        hook({"agendamento_id": aid})
     return redirect(request.referrer or url_for("admin.est_appointments", est_id=est_id))
 
 
