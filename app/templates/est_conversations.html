@@ -15,11 +15,11 @@
       {% for c in convs %}{% set nm = c.customer_name or 'Visitante #' ~ c.id %}
       <a class="chat-item {{ 'sel' if conv and conv.id == c.id }}" title="{{ c.updated_at|dt }}"
          href="{{ url_for('admin.conversation_detail', est_id=est.id, cid=c.id, status=current or None) }}"
-         data-search="{{ (nm ~ ' ' ~ (c.last_msg or ''))|lower }}">
+         data-search="{{ (nm ~ ' ' ~ (c.last_msg or ''))|replace('**', '')|lower }}">
         <span class="avatar" style="--h:{{ nm|hue }}">{{ nm|initial }}</span>
         <div class="ci-body">
           <div class="ci-top"><b class="clip">{{ nm }}</b><time>{{ c.updated_at[11:16] }}</time></div>
-          <div class="ci-bot"><span class="clip">{{ c.last_msg or '—' }}</span>{% if c.status == 'human_handoff' %}<span class="dot warn" title="Aguardando atendente"></span>{% endif %}</div>
+          <div class="ci-bot"><span class="clip">{{ (c.last_msg or '—')|replace('**', '') }}</span>{% if c.status == 'human_handoff' %}<span class="dot warn" title="Aguardando atendente"></span>{% endif %}</div>
         </div>
       </a>
       {% else %}<p class="empty">Nenhuma conversa encontrada.</p>{% endfor %}

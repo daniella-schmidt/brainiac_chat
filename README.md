@@ -36,7 +36,7 @@ quando necessário.
 | Inteligência artificial | Google Gemini API (SDK `google-genai`, com *function calling*) |
 | Banco de dados | SQLite (pode migrar para PostgreSQL) |
 | Interface | HTML, CSS e JavaScript simples, responsiva, com modo escuro |
-| Integrações | Webhook genérico para canais (ex.: WhatsApp) e gancho para calendários |
+| Integrações | Webhook genérico para canais (ex.: WhatsApp) e sincronização com o Google Calendar |
 
 ### Como funciona uma conversa
 1. O cliente envia uma mensagem pelo chat web (ou por um canal integrado).
@@ -68,7 +68,7 @@ app/
     admin.py                  painel administrativo
   integrations/
     whatsapp.py               webhook genérico de canais
-    calendar_sync.py          gancho para Google Calendar/Outlook
+    calendar_sync.py          sincroniza agendamentos com o Google Calendar
   templates/  static/         telas (painel e chat)
 tests/test_smoke.py           testes automatizados (Gemini simulado)
 ```

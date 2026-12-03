@@ -341,3 +341,14 @@ def test_business_hours_save_closed_days_without_times():
     assert c.post("/admin/e/1/hours", data=form).status_code == 302
     with app.app_context():
         assert db.query("SELECT closed FROM business_hours WHERE weekday = 6", one=True)["closed"] == 0
+
+
+def test_conversation_list_preview_hides_markdown_asterisks():
+    app = make_app()
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    with app.app_context():
+        conv = db.execute("INSERT INTO conversations (establishment_id, channel, session_token) VALUES (1, 'web', 'tok')")
+        db.execute("INSERT INTO messages (conversation_id, role, content) VALUES (?, 'assistant', 'Sua **Limpeza** foi agendada')", (conv,))
+    html = c.get("/admin/e/1/conversations").get_data(as_text=True)
+    assert "Sua Limpeza foi agendada" in html and "**" not in html
