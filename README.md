@@ -181,6 +181,11 @@ https://ai.google.dev/gemini-api/docs/models. Depois de editar o `.env`, reinici
 6. Quando uma conversa estiver **Aguardando atendente**, abra-a, responda como atendente e, se quiser,
    devolva-a para a IA ou encerre.
 
+Nos horários de funcionamento, marcar **Fechado** desabilita os campos de abertura e fechamento. Nos dias abertos,
+os dois horários são obrigatórios e o fechamento deve ser depois da abertura; dados inválidos não substituem a configuração salva.
+Ao reativar um agendamento pelo painel (status **agendado** ou **confirmado**), o sistema verifica novamente a disponibilidade
+e impede a alteração se o horário não estiver livre, respeitando a duração da reserva e a capacidade do estabelecimento.
+
 Teste sugerido: *"Quero marcar clínica geral dia 2 às 9h, em nome de Maria, telefone 49 99999-1111"*.
 Depois confira o agendamento na aba **Agendamentos**, com origem "Secretária virtual".
 

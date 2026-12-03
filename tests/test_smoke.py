@@ -1,6 +1,7 @@
 """Teste de fumaça com o Gemini simulado (não precisa de chave de API)."""
 import os, sys, tempfile
 from datetime import timedelta
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from app import create_app, db
@@ -222,3 +223,121 @@ def test_rich_shows_bold_without_injecting_html():
     assert rich("a **Limpeza** às **08:00**") == "a <strong>Limpeza</strong> às <strong>08:00</strong>"
     assert rich("* um\n* dois") == "• um\n• dois"
     assert rich("**<script>x</script>**") == "<strong>&lt;script&gt;x&lt;/script&gt;</strong>"
+
+
+@pytest.mark.parametrize("old_status", ["cancelado", "concluido", "faltou"])
+@pytest.mark.parametrize("new_status", ["agendado", "confirmado"])
+def test_admin_reactivation_respects_capacity(monkeypatch, old_status, new_status):
+    app, fake = make_app(), FakeGoogle()
+    _with_fake_google(monkeypatch, fake)
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        aid = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")["agendamento_id"]
+        scheduling.change_appointment_status(1, aid, old_status)
+        scheduling.create_appointment(1, "Corte", "João", "49999992222", day, "09:00")
+    calls_before = list(fake.calls)
+    res = c.post(f"/admin/e/1/appointments/{aid}/status", data={"status": new_status}, follow_redirects=True)
+    assert "Não foi possível reativar" in res.get_data(as_text=True)
+    assert fake.calls == calls_before  # uma alteração rejeitada não sincroniza o calendário
+    with app.app_context():
+        assert db.query("SELECT status FROM appointments WHERE id = ?", (aid,), one=True)["status"] == old_status
+        db.execute("UPDATE establishments SET capacity = 2 WHERE id = 1")
+    c.post(f"/admin/e/1/appointments/{aid}/status", data={"status": new_status})
+    with app.app_context():
+        assert db.query("SELECT status FROM appointments WHERE id = ?", (aid,), one=True)["status"] == new_status
+    assert len(fake.calls) > len(calls_before)
+
+
+def test_reactivation_checks_full_original_duration():
+    app = make_app()
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        db.execute("UPDATE services SET duration_minutes = 60 WHERE id = 1")
+        aid = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")["agendamento_id"]
+        scheduling.cancel_appointment(1, aid, "49999991111")
+        db.execute("UPDATE services SET duration_minutes = 30 WHERE id = 1")
+        other = scheduling.create_appointment(1, "Corte", "João", "49999992222", day, "09:30")["agendamento_id"]
+        assert not scheduling.change_appointment_status(1, aid, "agendado")["ok"]
+        scheduling.reschedule_appointment(1, other, "49999992222", day, "10:00")
+        assert scheduling.change_appointment_status(1, aid, "agendado")["ok"]
+        # Mudar de agendado para confirmado não deve contar a própria reserva como conflito.
+        assert scheduling.change_appointment_status(1, aid, "confirmado")["ok"]
+
+
+def test_status_change_rejects_foreign_appointment_and_invalid_status(monkeypatch):
+    app, fake = make_app(), FakeGoogle()
+    _with_fake_google(monkeypatch, fake)
+    with app.app_context():
+        day = (scheduling.now_local() + timedelta(days=2)).date().isoformat()
+        aid = scheduling.create_appointment(1, "Corte", "Maria", "49999991111", day, "09:00")["agendamento_id"]
+        calls_before = list(fake.calls)
+        assert not scheduling.change_appointment_status(2, aid, "cancelado")["ok"]
+        assert not scheduling.change_appointment_status(1, aid, "invalido")["ok"]
+        assert db.query("SELECT status FROM appointments WHERE id = ?", (aid,), one=True)["status"] == "agendado"
+        assert fake.calls == calls_before
+
+
+def _hours_form():
+    return {key: value for wd in range(7) for key, value in
+            [(f"open_{wd}", "09:00"), (f"close_{wd}", "12:00")]}
+
+
+@pytest.mark.parametrize("opening,closing", [
+    ("11:00", "09:00"), ("09:00", "09:00"), ("", "12:00"),
+    ("09:00", ""), ("25:00", "12:00"), ("09:00", "texto"),
+])
+def test_invalid_business_hours_preserve_all_saved_days(opening, closing):
+    app = make_app()
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    with app.app_context():
+        before = [dict(r) for r in db.query("SELECT * FROM business_hours ORDER BY weekday")]
+    form = _hours_form()
+    form.update(open_0="08:00", open_6=opening, close_6=closing)
+    res = c.post("/admin/e/1/hours", data=form)
+    assert res.status_code == 400
+    assert "Domingo:" in res.get_data(as_text=True)
+    assert 'name="open_0" value="08:00"' in res.get_data(as_text=True)  # mantém o preenchimento para corrigir
+    with app.app_context():
+        assert [dict(r) for r in db.query("SELECT * FROM business_hours ORDER BY weekday")] == before
+
+
+def test_business_hours_save_closed_days_without_times():
+    from html.parser import HTMLParser
+
+    class Inputs(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.fields = {}
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == "input" and "name" in attrs:
+                self.fields[attrs["name"]] = attrs
+
+    app = make_app()
+    c = app.test_client()
+    c.post("/admin/login", data={"password": app.config["ADMIN_PASSWORD"]})
+    form = _hours_form()
+    form.update(open_0="08:00", close_0="17:00", closed_6="on")
+    # Campos disabled não são enviados pelo navegador; valores extras também são ignorados no servidor.
+    del form["open_6"]
+    form["close_6"] = "inválido"
+    assert c.post("/admin/e/1/hours", data=form).status_code == 302
+    with app.app_context():
+        rows = db.query("SELECT * FROM business_hours ORDER BY weekday")
+        assert len(rows) == 7
+        assert (rows[0]["open_time"], rows[0]["close_time"], rows[0]["closed"]) == ("08:00", "17:00", 0)
+        assert (rows[6]["open_time"], rows[6]["close_time"], rows[6]["closed"]) == (None, None, 1)
+    parser = Inputs()
+    parser.feed(c.get("/admin/e/1/hours").get_data(as_text=True))
+    for name in ("open_6", "close_6"):
+        assert "disabled" in parser.fields[name]
+        assert "required" not in parser.fields[name]
+    assert "checked" in parser.fields["closed_6"]
+    assert "required" in parser.fields["open_0"]
+    form = _hours_form()
+    assert c.post("/admin/e/1/hours", data=form).status_code == 302
+    with app.app_context():
+        assert db.query("SELECT closed FROM business_hours WHERE weekday = 6", one=True)["closed"] == 0

@@ -13,6 +13,7 @@ FMT = "%Y-%m-%d %H:%M"
 WEEKDAYS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
             "sexta-feira", "sábado", "domingo"]
 BLOCKING = ("agendado", "confirmado")
+APPOINTMENT_STATUSES = ("agendado", "confirmado", "concluido", "faltou", "cancelado")
 
 
 # ---------- utilidades ----------
@@ -199,6 +200,34 @@ def _owned_appointment(est_id, appt_id, phone):
     if not r or not same_phone(r["customer_phone"], phone):
         return None
     return r
+
+
+def change_appointment_status(est_id: int, appt_id: int, status: str) -> dict:
+    """Valida a disponibilidade antes de devolver uma reserva à agenda ativa."""
+    if status not in APPOINTMENT_STATUSES:
+        return {"ok": False, "erro": "Status inválido."}
+    conn = db.get_db()
+    # Mantém a verificação e a alteração juntas, sem outro escritor no intervalo.
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = db.query("SELECT * FROM appointments WHERE id = ? AND establishment_id = ?",
+                       (appt_id, est_id), one=True)
+        if not row:
+            return {"ok": False, "erro": "Agendamento não encontrado."}
+        if status in BLOCKING and row["status"] not in BLOCKING:
+            start = datetime.strptime(row["start_at"], FMT)
+            end = datetime.strptime(row["end_at"], FMT)
+            duration = int((end - start).total_seconds() // 60)
+            est = get_establishment(est_id)
+            if start.strftime("%H:%M") not in available_slots(est, start.date(), duration, exclude_id=appt_id):
+                return {"ok": False, "erro": "Não foi possível reativar o agendamento: horário indisponível. "
+                        "Confira a capacidade e os horários de funcionamento."}
+        conn.execute("UPDATE appointments SET status = ? WHERE id = ? AND establishment_id = ?",
+                     (status, appt_id, est_id))
+    out = {"ok": True, "agendamento_id": appt_id, "status": status}
+    hook = calendar_sync.provider.on_cancelled if status == "cancelado" else calendar_sync.provider.on_updated
+    hook(out)
+    return out
 
 
 def cancel_appointment(est_id: int, appt_id: int, phone: str) -> dict:

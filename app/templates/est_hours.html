@@ -6,10 +6,11 @@
   <div class="hours-row">
     <b>{{ weekdays[wd] }}</b>
     <label class="check"><input type="checkbox" name="closed_{{ wd }}" {{ 'checked' if h and h.closed }}> Fechado</label>
-    <label>Abre <input type="time" name="open_{{ wd }}" value="{{ h.open_time if h and h.open_time else '09:00' }}"></label>
-    <label>Fecha <input type="time" name="close_{{ wd }}" value="{{ h.close_time if h and h.close_time else '18:00' }}"></label>
+    <label>Abre <input type="time" name="open_{{ wd }}" value="{{ h.open_time if h and h.open_time is not none else '09:00' }}" {{ 'disabled' if h and h.closed else 'required' }}></label>
+    <label>Fecha <input type="time" name="close_{{ wd }}" value="{{ h.close_time if h and h.close_time is not none else '18:00' }}" {{ 'disabled' if h and h.closed else 'required' }}></label>
   </div>
   {% endfor %}
   <button class="btn primary">Salvar horários</button>
 </form>
+<script src="{{ url_for('static', filename='hours.js') }}"></script>
 {% endblock %}

@@ -125,6 +125,7 @@ input[type=time], input[type=date] { color-scheme: dark; }
 .filters a, .pills a { padding: .3rem .9rem; border: 1px solid var(--line); border-radius: 999px; font-size: .88rem; background: var(--panel); color: var(--ink); text-decoration: none; }
 .filters a.active, .pills a.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 .hours-row { display: grid; grid-template-columns: 9rem auto 1fr 1fr; gap: .8rem; align-items: center; padding: .3rem 0; } .hours-row label { margin: 0; }
+.hours-row input:disabled { background: #252525; border-color: #414141; color: #999; cursor: not-allowed; opacity: 1; }
 .faq { display: flex; justify-content: space-between; gap: 1rem; } .faq p { margin: .2rem 0 0; color: var(--muted); }
 .inline select { margin: 0; padding: .3rem .5rem; width: auto; }
 .page-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }

@@ -9,13 +9,12 @@ from ..services import scheduling, conversation as conv_svc
 from ..services.assistant import TOPICS
 from ..utils import slugify
 from .. import ui
-from ..integrations import calendar_sync
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 TONES = ["acolhedor", "profissional", "descontraído", "objetivo", "empático"]
 FORMALITIES = ["formal", "neutro", "informal"]
-APPT_STATUS = ["agendado", "confirmado", "concluido", "faltou", "cancelado"]
+APPT_STATUS = scheduling.APPOINTMENT_STATUSES
 
 
 @bp.before_request
@@ -273,12 +272,31 @@ def service_delete(est_id, sid):
 def est_hours(est_id):
     est = get_est(est_id)
     if request.method == "POST":
-        db.execute("DELETE FROM business_hours WHERE establishment_id = ?", (est_id,))
+        hours, errors = {}, []
         for wd in range(7):
             f = request.form
-            db.execute("INSERT INTO business_hours (establishment_id, weekday, open_time, close_time, closed) VALUES (?,?,?,?,?)",
-                       (est_id, wd, f.get(f"open_{wd}") or None, f.get(f"close_{wd}") or None,
-                        1 if f.get(f"closed_{wd}") else 0))
+            closed = bool(f.get(f"closed_{wd}"))
+            opening, closing = f.get(f"open_{wd}", "").strip(), f.get(f"close_{wd}", "").strip()
+            hours[wd] = {"open_time": opening, "close_time": closing, "closed": closed}
+            if closed:
+                continue
+            start, end = scheduling.parse_time(opening), scheduling.parse_time(closing)
+            if not start or not end or start.strftime("%H:%M") != opening or end.strftime("%H:%M") != closing:
+                errors.append(f"{scheduling.WEEKDAYS[wd].capitalize()}: informe abertura e fechamento válidos (HH:MM).")
+            elif start >= end:
+                errors.append(f"{scheduling.WEEKDAYS[wd].capitalize()}: o fechamento deve ser depois da abertura.")
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template("est_hours.html", est=est, hours=hours, weekdays=scheduling.WEEKDAYS,
+                                   section="hours"), 400
+        conn = db.get_db()
+        with conn:
+            conn.execute("DELETE FROM business_hours WHERE establishment_id = ?", (est_id,))
+            conn.executemany(
+                "INSERT INTO business_hours (establishment_id, weekday, open_time, close_time, closed) VALUES (?,?,?,?,?)",
+                [(est_id, wd, None if h["closed"] else h["open_time"],
+                  None if h["closed"] else h["close_time"], int(h["closed"])) for wd, h in hours.items()])
         flash("Horários salvos.", "ok")
         return redirect(url_for("admin.est_hours", est_id=est_id))
     rows = {r["weekday"]: r for r in db.query("SELECT * FROM business_hours WHERE establishment_id = ?", (est_id,))}
@@ -337,10 +355,9 @@ def est_appointments(est_id):
 def appointment_status(est_id, aid):
     get_est(est_id)
     new = request.form.get("status")
-    if new in APPT_STATUS:
-        db.execute("UPDATE appointments SET status = ? WHERE id = ? AND establishment_id = ?", (new, aid, est_id))
-        hook = calendar_sync.provider.on_cancelled if new == "cancelado" else calendar_sync.provider.on_updated
-        hook({"agendamento_id": aid})
+    res = scheduling.change_appointment_status(est_id, aid, new)
+    if not res["ok"]:
+        flash(res["erro"], "error")
     return redirect(request.referrer or url_for("admin.est_appointments", est_id=est_id))
 
 
