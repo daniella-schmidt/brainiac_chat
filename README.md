@@ -207,7 +207,7 @@ python -m pytest -q tests
 | Sintoma | Causa e solução |
 |---|---|
 | `No module named 'tzdata'` / fuso `America/Sao_Paulo` não encontrado (Windows) | Rode `pip install tzdata`. O `requirements.txt` já inclui essa dependência. |
-| A secretária responde "estou com uma instabilidade" | Veja o terminal. Erro **503** = modelo do Gemini sobrecarregado (temporário, o sistema tenta de novo e usa os modelos reserva). Erro **404** = modelo não disponível para sua conta; troque `GEMINI_MODEL`. |
+| A secretária responde "estou com uma instabilidade" | Veja o terminal. Erro **503** = modelo do Gemini sobrecarregado (temporário, o sistema tenta de novo e usa os modelos reserva). Erro **504** = o Google demorou demais e desistiu (também temporário). Cada modelo tem no máximo 10s (o mínimo que o Google aceita) e o conjunto todo 30s, então o último reserva sempre chega a ser tentado. Erro **404** = modelo não disponível para sua conta; troque `GEMINI_MODEL`. |
 | "O atendimento automático ainda não foi configurado" | `GEMINI_API_KEY` vazia ou ausente no `.env`. |
 | Chat mostra "Não foi possível enviar sua mensagem" | O servidor parou. Rode `python run.py` de novo e não feche o terminal. |
 | Login do painel não funciona | A senha é o valor de `ADMIN_PASSWORD` no `.env`; reinicie após alterá-lo. |

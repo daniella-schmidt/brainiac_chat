@@ -218,6 +218,54 @@ def test_gemini_retries_without_thinking_on_generic_400(monkeypatch):
         assert gemini_service.generate_reply("sistema", [("user", "oi")], []) == "oi"
 
 
+def test_gemini_reaches_last_fallback_when_others_hang(monkeypatch):
+    """Bug de 2026-12-04: o principal e a 1a reserva davam 504 depois de ~11s cada. Os 20s do DEADLINE
+    acabavam antes da 2a reserva (a única saudável) ser tentada, e a mensagem falhava. Cada modelo
+    precisa ter seu próprio limite de tempo para o último ainda ter vez."""
+    from google.genai import errors
+
+    class Clock:            # relógio falso: nada de esperar de verdade no teste
+        t = 1000.0
+        def perf_counter(self): return self.t
+        def time(self): return self.t
+    clock = Clock()
+    called = []
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            called.append(model)
+            limite = (config.http_options.timeout / 1000) if config.http_options else 999
+            if limite < 10:             # regra real do Google: prazo menor que 10s volta 400
+                raise errors.ClientError(400, {"error": {"code": 400, "status": "INVALID_ARGUMENT",
+                    "message": "Manually set deadline 7s is too short. Minimum allowed deadline is 10s."}})
+            if model == "saudavel":
+                clock.t += 1
+                class R: text = "ok"
+                return R()
+            if limite < 11:             # o cliente corta antes: erro de timeout (rede)
+                clock.t += limite
+                raise TimeoutError("timeout do cliente")
+            clock.t += 11               # o Google desiste e devolve 504
+            raise errors.ServerError(504, {"error": {"code": 504, "status": "DEADLINE_EXCEEDED",
+                                                     "message": "Deadline expired before operation could complete."}})
+
+    class Client: models = Models()
+
+    monkeypatch.setattr(gemini_service, "_get_client", lambda *a: Client())
+    monkeypatch.setattr(gemini_service, "time", clock)
+    monkeypatch.setattr(gemini_service, "_cool", {})
+    monkeypatch.setattr(gemini_service, "_dead", set())
+    monkeypatch.setattr(gemini_service, "_no_think", set())
+    monkeypatch.setattr(gemini_service, "_best", None)
+    app = make_app()
+    app.config.update(GEMINI_API_KEY="x", GEMINI_MODEL="lento1", GEMINI_FALLBACK_MODELS="lento2,saudavel")
+    inicio = clock.t
+    with app.app_context():
+        assert gemini_service.generate_reply("sistema", [("user", "oi")], []) == "ok"
+    assert called == ["lento1", "lento2", "saudavel"]
+    assert clock.t - inicio <= gemini_service.DEADLINE
+
+
 def test_rich_shows_bold_without_injecting_html():
     from app.ui import rich
     assert rich("a **Limpeza** às **08:00**") == "a <strong>Limpeza</strong> às <strong>08:00</strong>"
