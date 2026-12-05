@@ -41,3 +41,6 @@ desktop.ini
 # Build
 dist/
 build/
+# Vídeo: gerados pelo video/render.py e video/music.py
+video/*.mp4
+video/*.wav

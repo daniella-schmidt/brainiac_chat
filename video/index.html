@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>BrainIAc Chat, vídeo 45s</title>
+<style>
+  :root { --g:#4CBB17; --g2:#7CFC00; --gd:#2c7a0c; --bk:#050806; --ink:#f2f7f0; --mut:#9fb39a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1080px; height:1920px; overflow:hidden; background:var(--bk); }
+  body { font-family:"Montserrat",sans-serif; color:var(--ink); position:relative; }
+  .abs { position:absolute; }
+  .scene { position:absolute; inset:0; opacity:0; }
+  #bg { position:absolute; inset:0;
+    background-image:linear-gradient(rgba(76,187,23,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(76,187,23,.07) 1px,transparent 1px);
+    background-size:60px 60px; }
+  #glow { position:absolute; width:1400px; height:1400px; left:-160px; top:260px; border-radius:50%;
+    background:radial-gradient(circle,rgba(76,187,23,.22),transparent 60%); }
+  .dot { position:absolute; width:8px; height:8px; border-radius:50%; background:var(--g); }
+
+  /* legenda */
+  #cap { position:absolute; left:30px; right:30px; top:1390px; text-align:center; font-weight:800; font-size:54px; line-height:1.15; letter-spacing:-.5px; }
+  #cap .w { display:inline-block; }
+  #cap em { font-style:normal; color:var(--g); }
+
+  /* marca */
+  .brand { font-weight:900; letter-spacing:-2px; }
+  .brand .ia { color:var(--g); }
+  .brand .chat { font-weight:300; letter-spacing:0; }
+
+  /* cena 1 */
+  #clock { left:0; right:0; top:200px; text-align:center; font-weight:200; font-size:190px; letter-spacing:4px; }
+  #clock small { display:block; font-size:28px; font-weight:600; letter-spacing:4px; color:var(--mut); margin-top:6px; }
+  .notif { left:140px; width:800px; height:132px; border-radius:30px; background:#141a16; border:2px solid #26332a;
+    display:flex; align-items:center; gap:26px; padding:0 30px; box-shadow:0 20px 40px rgba(0,0,0,.5); }
+  .notif .ic { width:76px; height:76px; border-radius:20px; background:var(--g); display:flex; align-items:center; justify-content:center; flex:none; }
+  .notif .ic svg { width:44px; height:44px; }
+  .notif b { display:block; font-size:28px; font-weight:700; }
+  .notif span { font-size:30px; color:#cfdccb; }
+  .notif i { position:absolute; right:30px; top:22px; font-style:normal; font-size:22px; color:var(--mut); }
+
+  /* cena 2 e 8 */
+  .brain { width:420px; height:420px; }
+  .ring { position:absolute; border:4px solid var(--g); border-radius:50%; }
+
+  /* cena 3: celular */
+  #phone { left:150px; top:120px; width:780px; height:1220px; border-radius:70px; background:#0c110f; border:14px solid #1b231e;
+    box-shadow:0 0 0 2px #2c3a31, 0 40px 120px rgba(76,187,23,.18); overflow:hidden; }
+  #phone .hd { height:150px; display:flex; align-items:center; gap:22px; padding:30px 34px 0; border-bottom:2px solid #1e2a23; }
+  #phone .av { width:84px; height:84px; border-radius:50%; background:#0a7f4f; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:36px; position:relative; flex:none; }
+  #phone .av::after { content:""; position:absolute; right:-2px; bottom:2px; width:24px; height:24px; border-radius:50%; background:var(--g); border:4px solid #0c110f; }
+  #phone .hd b { font-size:36px; display:block; }
+  #phone .hd span { font-size:24px; color:var(--mut); }
+  #msgs { position:absolute; left:0; right:0; top:150px; bottom:120px; padding:30px 30px; }
+  .bub { position:absolute; max-width:560px; font-size:29px; line-height:1.35; padding:22px 28px; border-radius:28px; transform-origin:left bottom; }
+  .bub.ai { left:30px; background:#18221d; border:2px solid #243329; border-bottom-left-radius:8px; }
+  .bub.me { right:30px; background:var(--g); color:#06140a; font-weight:600; border-bottom-right-radius:8px; transform-origin:right bottom; }
+  .bub.ai b { color:var(--g2); }
+  #typing { left:30px; width:170px; height:76px; border-radius:28px; background:#18221d; border:2px solid #243329; display:flex; gap:14px; align-items:center; justify-content:center; }
+  #typing i { width:16px; height:16px; border-radius:50%; background:var(--g); display:block; }
+  #tool { left:50%; width:520px; margin-left:-260px; height:74px; border-radius:40px; border:2px dashed var(--g); color:var(--g2);
+    display:flex; align-items:center; justify-content:center; gap:16px; font-size:27px; font-weight:600; background:rgba(76,187,23,.08); }
+  #tool svg { width:40px; height:40px; }
+  #phone .in { position:absolute; left:26px; right:26px; bottom:24px; height:76px; border-radius:40px; border:2px solid #243329; color:#5f7466; font-size:26px; display:flex; align-items:center; padding-left:30px; }
+  #okcard { left:240px; top:640px; width:600px; padding:34px; border-radius:34px; background:var(--g); color:#06140a; text-align:center; box-shadow:0 30px 80px rgba(76,187,23,.45); }
+  #okcard .ck { width:110px; height:110px; border-radius:50%; background:#06140a; margin:0 auto 18px; display:flex; align-items:center; justify-content:center; }
+  #okcard b { font-size:44px; font-weight:900; display:block; }
+  #okcard span { font-size:28px; font-weight:600; }
+  .conf { position:absolute; width:18px; height:30px; border-radius:4px; }
+
+  /* cena 4: diagrama */
+  .node { position:absolute; left:50%; transform:translateX(-50%); border-radius:30px; border:3px solid var(--g); background:#0d150f; text-align:center; font-weight:700; }
+  .tool { position:absolute; width:200px; height:200px; border-radius:36px; border:3px solid #2a3a2e; background:#0d150f; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; font-size:24px; font-weight:700; color:var(--mut); }
+  .tool svg { width:70px; height:70px; }
+  .wire { position:absolute; background:#22301f; width:6px; }
+  .pkt { position:absolute; width:26px; height:26px; border-radius:50%; background:var(--g2); box-shadow:0 0 30px var(--g2); }
+  .stamp { position:absolute; font-size:34px; font-weight:800; padding:14px 28px; border-radius:20px; }
+
+  /* cena 5: cartões */
+  .card { position:absolute; left:190px; width:700px; height:190px; border-radius:36px; background:#111a14; border:3px solid #2a3a2e; padding:30px 40px; display:flex; align-items:center; gap:30px; transform-origin:center; }
+  .card .k { font-size:26px; color:var(--mut); font-weight:600; letter-spacing:2px; text-transform:uppercase; }
+  .card .v { font-size:46px; font-weight:800; }
+  .card .ic { width:110px; height:110px; flex:none; border-radius:30px; background:rgba(76,187,23,.15); display:flex; align-items:center; justify-content:center; }
+  .card .ic svg { width:60px; height:60px; }
+  .slider { width:300px; height:14px; border-radius:7px; background:#24322a; position:relative; margin-top:14px; }
+  .slider i { position:absolute; top:-12px; width:38px; height:38px; border-radius:50%; background:var(--g); }
+
+  /* cena 6 */
+  #handoff { left:40px; top:300px; width:1000px; border-radius:30px; overflow:hidden; border:4px solid #f2a33a; box-shadow:0 0 0 0 rgba(242,163,58,.5); }
+  #handoff img { width:100%; display:block; }
+  #person { width:200px; height:200px; border-radius:50%; background:#f2a33a; display:flex; align-items:center; justify-content:center; box-shadow:0 20px 60px rgba(242,163,58,.4); }
+  #person svg { width:120px; height:120px; }
+  #alertbar { left:40px; right:40px; top:180px; height:90px; border-radius:24px; background:rgba(242,163,58,.12); border:3px solid #f2a33a; color:#ffc46b; font-size:34px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:18px; }
+
+  /* cena 7 */
+  .kpi { position:absolute; width:300px; height:250px; border-radius:34px; background:#111a14; border:3px solid #2a3a2e; padding:30px; }
+  .kpi .n { font-size:84px; font-weight:900; color:var(--g); line-height:1; margin-top:18px; }
+  .kpi .l { font-size:26px; color:var(--mut); font-weight:600; }
+  .kpi .d { position:absolute; right:22px; bottom:22px; font-size:22px; font-weight:800; background:var(--g); color:#06140a; padding:6px 12px; border-radius:12px; }
+  #chartbox { left:60px; top:560px; width:960px; border-radius:30px; overflow:hidden; border:3px solid #2a3a2e; }
+  #chartbox img { width:100%; display:block; }
+  #chartmask { position:absolute; top:0; bottom:0; right:0; background:#111814; }
+  #gcal { left:140px; width:800px; height:120px; border-radius:60px; background:#f2f7f0; color:#111; display:flex; align-items:center; justify-content:center; gap:22px; font-size:32px; font-weight:800; }
+  #gcal .g { width:64px; height:64px; border-radius:16px; background:#fff; border:3px solid #1d6fe0; display:flex; align-items:center; justify-content:center; color:#1d6fe0; font-size:30px; font-weight:900; }
+
+  /* cena 8 */
+  #cta { left:50%; width:520px; margin-left:-260px; height:120px; border-radius:60px; background:var(--g); color:#06140a; font-size:52px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:18px; }
+
+  #flash { position:absolute; inset:0; background:var(--g); opacity:0; pointer-events:none; }
+  #wipe { position:absolute; left:0; right:0; height:1920px; background:var(--g); top:1920px; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="glow"></div>
+<div id="dots"></div>
+
+<!-- 1. Gancho -->
+<section class="scene" id="s1">
+  <div id="clock" class="abs">22:47<small>QUINTA-FEIRA · RECEPÇÃO FECHADA</small></div>
+  <div id="notifs"></div>
+</section>
+
+<!-- 2. Virada -->
+<section class="scene" id="s2">
+  <div class="ring abs" id="r1"></div><div class="ring abs" id="r2"></div><div class="ring abs" id="r3"></div>
+  <img class="brain abs" id="brain2" src="assets/brain.svg" style="left:330px;top:420px">
+  <div class="abs brand" id="name2" style="left:0;right:0;top:900px;text-align:center;font-size:120px"></div>
+</section>
+
+<!-- 3. Conversa -->
+<section class="scene" id="s3">
+  <div id="phone" class="abs">
+    <div class="hd"><div class="av">H</div><div><b>Helena</b><span>Online · Assistente virtual · Clínica Vida Plena</span></div></div>
+    <div id="msgs">
+      <div class="bub ai" id="m0">Olá! Eu sou a Helena, assistente virtual da Clínica Vida Plena. Como posso ajudar?</div>
+      <div class="bub me" id="m1">Tem horário com dermatologista amanhã?</div>
+      <div class="abs" id="typing"><i></i><i></i><i></i></div>
+      <div class="abs" id="tool"><svg viewBox="0 0 24 24" fill="none" stroke="#7CFC00" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>consultando a agenda...</div>
+      <div class="bub ai" id="m2">Tenho sim! Amanhã com o <b>Dr. Paulo Reis</b>: <b>09:00</b>, <b>10:30</b> ou <b>14:00</b>. Qual prefere?</div>
+      <div class="bub me" id="m3">10:30, por favor. Sou a Ana.</div>
+      <div class="bub ai" id="m4">Prontinho, Ana! Consulta dermatológica agendada para amanhã às <b>10:30</b>.</div>
+    </div>
+    <div class="in">Digite sua mensagem</div>
+  </div>
+  <div id="okcard" class="abs"><div class="ck"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#4CBB17" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>Agendado!</b><span>Sex · 10:30 · Dermatologia</span></div>
+  <div id="confetti"></div>
+</section>
+
+<!-- 4. Por dentro -->
+<section class="scene" id="s4">
+  <div class="node" id="n1" style="top:150px;width:640px;padding:30px;font-size:36px">💬 Mensagem do cliente</div>
+  <div class="wire" id="w1" style="left:537px;top:262px;height:118px"></div>
+  <div class="node" id="n2" style="top:380px;width:420px;height:200px;display:flex;align-items:center;justify-content:center;gap:20px;font-size:40px"><img src="assets/brain.svg" style="width:120px">IA</div>
+  <div class="wire" id="w2" style="left:537px;top:580px;height:100px"></div>
+  <div class="tool" id="t0" style="left:60px;top:680px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</div>
+  <div class="tool" id="t1" style="left:310px;top:680px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Horários</div>
+  <div class="tool" id="t2" style="left:560px;top:680px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Serviços</div>
+  <div class="tool" id="t3" style="left:810px;top:680px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>FAQ</div>
+  <div class="wire" id="w3" style="left:537px;top:880px;height:120px"></div>
+  <div class="node" id="n3" style="top:1000px;width:640px;padding:30px;font-size:36px;background:var(--g);color:#06140a">✓ Resposta com dados reais</div>
+  <div class="pkt" id="p1"></div><div class="pkt" id="p2"></div>
+  <div class="stamp" id="st1" style="left:120px;top:1170px;background:rgba(76,187,23,.15);border:3px solid var(--g);color:var(--g2)">✓ banco de dados</div>
+  <div class="stamp" id="st2" style="left:600px;top:1170px;background:rgba(200,16,46,.12);border:3px solid #c8102e;color:#ff6b81;text-decoration:line-through">"chute"</div>
+</section>
+
+<!-- 5. Personalidade -->
+<section class="scene" id="s5">
+  <div class="card" id="c0"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4CBB17" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><div><div class="k">Nome</div><div class="v">Helena</div></div></div>
+  <div class="card" id="c1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4CBB17" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg></div><div><div class="k">Tom de voz</div><div class="v">Acolhedor</div></div></div>
+  <div class="card" id="c2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4CBB17" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></div><div><div class="k">Formalidade</div><div class="slider"><i id="knob"></i></div></div></div>
+  <div class="card" id="c3"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4CBB17" stroke-width="2"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/></svg></div><div><div class="k">Serviço</div><div class="v" style="font-size:38px">Dermatologia · R$ 320</div></div></div>
+</section>
+
+<!-- 6. Humano -->
+<section class="scene" id="s6">
+  <div id="alertbar" class="abs">⚠ Caso sensível detectado</div>
+  <div id="handoff" class="abs"><img src="assets/handoff.png"></div>
+  <div id="person" class="abs"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1208" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+</section>
+
+<!-- 7. Painel -->
+<section class="scene" id="s7">
+  <div class="kpi" id="k0" style="left:60px;top:200px"><div class="d">+83%</div><div class="l">Conversas</div><div class="n" id="kn0">0</div></div>
+  <div class="kpi" id="k1" style="left:390px;top:200px"><div class="d">+68%</div><div class="l">Mensagens</div><div class="n" id="kn1">0</div></div>
+  <div class="kpi" id="k2" style="left:720px;top:200px"><div class="d">+64%</div><div class="l">Agendamentos</div><div class="n" id="kn2">0</div></div>
+  <div id="chartbox" class="abs"><img src="assets/chart.png"><div id="chartmask"></div></div>
+  <div id="gcal" class="abs" style="top:1190px"><div class="g">31</div>Sincronizado com o Google Agenda ✓</div>
+</section>
+
+<!-- 8. Fechamento -->
+<section class="scene" id="s8">
+  <div class="ring abs" id="r4"></div><div class="ring abs" id="r5"></div>
+  <img class="brain abs" id="brain8" src="assets/brain.svg" style="left:390px;top:330px;width:300px;height:300px">
+  <div class="abs brand" id="name8" style="left:0;right:0;top:680px;text-align:center;font-size:130px"></div>
+  <div class="abs" id="tag8" style="left:0;right:0;top:860px;text-align:center;font-size:44px;font-weight:500;color:var(--mut)">Atendimento inteligente, <b style="color:var(--ink)">24 horas</b>.</div>
+  <div id="cta" class="abs" style="top:1040px">Nos chame <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#06140a" stroke-width="3" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+</section>
+
+<div id="cap"></div>
+<div id="wipe"></div>
+<div id="flash"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b, Math.max(a, x));
+const seg = (t,a,b) => clamp((t-a)/(b-a));
+const eOut = x => 1 - Math.pow(1-x, 3);
+const eIn = x => x*x*x;
+const eIO = x => x<.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2,3)/2;
+const eBack = x => { const c1=1.9, c3=c1+1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); };
+const lerp = (a,b,x) => a + (b-a)*x;
+// gerador pseudoaleatório fixo: o vídeo sai igual toda vez
+function rng(seed){ return () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }; }
+
+const BRAND = 'Brain<span class="ia">IA</span>c <span class="chat">Chat</span>';
+$('name2').innerHTML = BRAND; $('name8').innerHTML = BRAND;
+
+// ---- fundo: partículas ----
+const R = rng(42), dots = [];
+for (let i=0;i<34;i++){ const d=document.createElement('div'); d.className='dot'; $('dots').appendChild(d);
+  dots.push({el:d,x:R()*1080,y:R()*1920,s:.4+R()*1.2,v:10+R()*30,ph:R()*6}); }
+
+// ---- cena 1: notificações ----
+const NOTIFS = [["Instagram","Tem horário amanhã?","22:41"],["WhatsApp","Qual o valor da consulta?","22:43"],["Site","Vocês abrem sábado?","22:44"],["WhatsApp","Aceitam convênio?","22:46"],["Instagram","Preciso remarcar 😕","22:47"]];
+const bell = '<svg viewBox="0 0 24 24" fill="none" stroke="#06140a" stroke-width="2.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+NOTIFS.forEach((n,i)=>{ const d=document.createElement('div'); d.className='notif abs'; d.id='nf'+i;
+  d.innerHTML=`<div class="ic">${bell}</div><div><b>${n[0]}</b><span>${n[1]}</span></div><i>${n[2]}</i>`; $('notifs').appendChild(d); });
+
+// ---- confete ----
+const CR = rng(7), conf=[];
+const CC = ['#4CBB17','#7CFC00','#B6FF7A','#f2f7f0','#2c7a0c'];
+for (let i=0;i<90;i++){ const d=document.createElement('div'); d.className='conf'; d.style.background=CC[i%CC.length]; $('confetti').appendChild(d);
+  const a=CR()*Math.PI*2, sp=600+CR()*1100; conf.push({el:d,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-900,r:CR()*720-360,r0:CR()*360}); }
+
+// ---- legendas: [início, fim, html] ----
+const CAPS = [
+  [0.3,3.9,'Seu cliente pergunta.<br><em>A recepção já fechou.</em>'],
+  [4.3,7.9,'E se alguém<br><em>respondesse por você?</em>'],
+  [8.3,17.9,'Ela conversa, consulta a agenda<br>e <em>agenda sozinha.</em>'],
+  [18.3,24.9,'Horários vêm do sistema.<br><em>A IA não inventa.</em>'],
+  [25.3,30.9,'Cada negócio tem a sua secretária,<br><em>com o seu jeito.</em>'],
+  [31.3,36.9,'Caso sério?<br><em>Ela passa para a sua equipe.</em>'],
+  [37.3,41.9,'Tudo registrado.<br><em>Tudo no seu painel.</em>'],
+];
+let capIdx = -1;
+function caption(t){
+  const i = CAPS.findIndex(c => t>=c[0] && t<c[1]);
+  if (i !== capIdx){ capIdx = i;
+    if (i<0){ $('cap').innerHTML=''; return; }
+    // cada palavra vira um <span> para entrar uma de cada vez
+    $('cap').innerHTML = CAPS[i][2].split('<br>').map(line => {
+      const em = line.match(/<em>(.*)<\/em>/); const pre = line.replace(/<em>.*<\/em>/,'');
+      const w = (s,cls) => s.split(' ').filter(Boolean).map(x=>`<span class="w ${cls||''}">${x}</span>`).join(' ');
+      return w(pre) + (em ? ' <em>'+w(em[1])+'</em>' : '');
+    }).join('<br>');
+  }
+  if (i<0) return;
+  const [a,b] = CAPS[i];
+  document.querySelectorAll('#cap .w').forEach((el,k)=>{
+    const p = eOut(seg(t, a+k*0.06, a+k*0.06+0.35)), q = seg(t, b-0.25, b);
+    el.style.opacity = p*(1-q); el.style.transform = `translateY(${(1-p)*40 - q*20}px) scale(${lerp(.8,1,p)})`;
+  });
+}
+
+function show(id, t, a, b, fade=.25){
+  const o = Math.min(seg(t,a,a+fade), 1-seg(t,b-fade,b));
+  $(id).style.opacity = o; return o;
+}
+const ST = (el, css) => { const e = typeof el==='string'?$(el):el; for (const k in css) e.style[k]=css[k]; };
+
+function render(t){
+  // fundo
+  $('bg').style.transform = `translateY(${-(t*20)%60}px)`;
+  $('glow').style.opacity = .6 + .4*Math.sin(t*2);
+  dots.forEach(d=>{ const y=(d.y - t*d.v)%1920; ST(d.el,{transform:`translate(${d.x+Math.sin(t+d.ph)*20}px,${y<0?y+1920:y}px) scale(${d.s})`,opacity:.25+.25*Math.sin(t*3+d.ph)}); });
+
+  // 1. gancho (0-4)
+  show('s1',t,0,4.2,.2);
+  const shake = t<4 ? Math.sin(t*40)*4*seg(t,2.5,3.8) : 0;
+  ST('clock',{transform:`translateX(${shake}px) scale(${lerp(1.2,1,eOut(seg(t,0,.6)))})`, opacity:seg(t,0,.4)});
+  NOTIFS.forEach((n,i)=>{
+    const a = .35 + i*.55, p = eBack(seg(t,a,a+.45));
+    const y0 = 520 + i*150;
+    // de 3.4 a 4.2 s as notificações são sugadas para o centro (ponte com a cena 2)
+    const s = eIn(seg(t,3.4,4.3));
+    const x = lerp(0, 0, s), y = lerp(y0, 620, s);
+    ST('nf'+i,{top:`${lerp(-200,y0,clamp(p,0,1.2))*(1-s)+y*s}px`, opacity:Math.min(seg(t,a,a+.2),1-s),
+      transform:`translateX(${shake + Math.sin(i)*s*200}px) rotate(${(1-clamp(p))*(i%2?-8:8) + s*(i%2?60:-60)}deg) scale(${1-s*.8})`});
+  });
+
+  // 2. virada (4-8)
+  const o2 = show('s2',t,4,8.1,.3);
+  const bp = eBack(seg(t,4.1,4.8));
+  const pulse = 1 + .05*Math.sin((t-4)*Math.PI*4) * seg(t,4.8,5.2);
+  ST('brain2',{transform:`scale(${bp*pulse}) rotate(${(1-clamp(bp))*-30}deg)`, filter:`drop-shadow(0 0 ${40+30*Math.sin(t*6)}px rgba(76,187,23,.7))`});
+  ['r1','r2','r3'].forEach((r,i)=>{ const p=((t-4.2-i*.45)%1.4)/1.4; const on=t>4.2+i*.45 && t<7.6;
+    const sz = 420 + p*700; ST(r,{width:sz+'px',height:sz+'px',left:540-sz/2+'px',top:630-sz/2+'px',opacity:on?(1-p)*.7:0}); });
+  const np = eOut(seg(t,5,5.8));
+  ST('name2',{opacity:np, transform:`translateY(${(1-np)*60}px)`, letterSpacing:`${lerp(30,-2,np)}px`});
+  // saída: zoom no cérebro
+  const z = eIn(seg(t,7.5,8.1));
+  $('s2').style.transform = `scale(${1+z*2.5})`;
+
+  // 3. conversa (8-18)
+  show('s3',t,8,18.2,.3);
+  const ph = eOut(seg(t,8,8.7));
+  ST('phone',{transform:`translateY(${(1-ph)*500}px) rotate(${(1-ph)*6}deg) scale(${lerp(.95,1,ph) * (t>15.4? lerp(1,.96,seg(t,15.4,15.7)):1)})`, filter:`brightness(${t>15.4?lerp(1,.55,seg(t,15.4,15.8)):1})`});
+  // mensagens: [id, início]; quando nova chega, as anteriores sobem
+  const M = [['m0',8.4],['m1',9.3],['m2',12.0],['m3',13.4],['m4',14.6]];
+  const H = {m0:132,m1:96,m2:174,m3:96,m4:132};
+  let bottom = 0; const vis = M.filter(m=>t>=m[1]);
+  const base = 30;
+  // posição alvo (empilhando de cima para baixo, com rolagem quando passa da altura)
+  let yAcc = base; const pos = {};
+  M.forEach(([id,a])=>{ pos[id]=yAcc; yAcc += H[id]+30; });
+  M.forEach(([id,a])=>{ const p = eBack(seg(t,a,a+.4));
+    ST(id,{top:pos[id]+'px', opacity:seg(t,a,a+.15), transform:`scale(${clamp(p,0,1.2)}) translateY(${(1-clamp(p))*30}px)`}); });
+  // digitando e ferramenta (entre a pergunta e a resposta)
+  const typ = t>=9.9 && t<12.0;
+  ST('typing',{top:(pos.m2)+'px', opacity: typ && t<10.5 ? seg(t,9.9,10.0) : 0});
+  $('typing').querySelectorAll('i').forEach((d,k)=>{ d.style.transform=`translateY(${-10*Math.max(0,Math.sin(t*10-k*.8))}px)`; });
+  ST('tool',{top:(pos.m2+40)+'px', opacity: t>=10.4 && t<12.0 ? Math.min(seg(t,10.4,10.6),1-seg(t,11.8,12.0)) : 0,
+    transform:`scale(${eBack(seg(t,10.4,10.8))})`});
+  $('tool').querySelector('svg').style.transform = `rotate(${t*360}deg)`;
+  // cartão "Agendado!" + confete
+  const ok = eBack(seg(t,15.5,16.0));
+  ST('okcard',{opacity:seg(t,15.5,15.6)*(1-seg(t,17.7,18.1)), transform:`scale(${clamp(ok,0,1.3)}) rotate(${(1-clamp(ok))*-12}deg)`});
+  const ct = t-15.55;
+  conf.forEach(c=>{ if (ct<0||ct>2.6){c.el.style.opacity=0;return;}
+    const x=540+c.vx*ct*.7, y=760+c.vy*ct*.7+1400*ct*ct;
+    ST(c.el,{opacity:1-seg(ct,1.8,2.6),transform:`translate(${x}px,${y}px) rotate(${c.r0+c.r*ct}deg)`}); });
+
+  // 4. por dentro (18-25)
+  show('s4',t,18,25.2,.3);
+  [['n1',18.2],['w1',18.6],['n2',18.8],['w2',19.4],['t0',19.6],['t1',19.75],['t2',19.9],['t3',20.05],['w3',22.4],['n3',22.6],['st1',23.3],['st2',23.6]].forEach(([id,a])=>{
+    const p = eBack(seg(t,a,a+.4)); const isW = id[0]==='w';
+    ST(id,{opacity:seg(t,a,a+.15), transform: isW ? `scaleY(${eOut(seg(t,a,a+.3))})` : (id[0]==='n'?`translateX(-50%) scale(${clamp(p,0,1.2)})`:`scale(${clamp(p,0,1.2)})`), transformOrigin:'top'});
+  });
+  // ferramentas acendem em sequência (como chamadas do function calling)
+  ['t0','t1','t2','t3'].forEach((id,k)=>{ const a=20.5+k*.45; const on = seg(t,a,a+.2)*(1-seg(t,a+.9,a+1.3)*.6);
+    ST(id,{borderColor:on>.05?`rgba(76,187,23,${.3+on*.7})`:'#2a3a2e', color:on>.3?'#7CFC00':'#9fb39a', boxShadow:`0 0 ${on*60}px rgba(76,187,23,${on*.6})`}); });
+  $('n2').style.boxShadow = `0 0 ${30+25*Math.sin(t*8)}px rgba(76,187,23,${t>18.8&&t<25?.5:0})`;
+  // pacotes de dados: mensagem -> IA -> ferramentas -> IA -> resposta
+  const pk = (id, t0, t1, x0,y0,x1,y1) => { const p = seg(t,t0,t1); ST(id,{opacity:(t>t0&&t<t1)?1:0, left:lerp(x0,x1,eIO(p))-13+'px', top:lerp(y0,y1,eIO(p))-13+'px'}); };
+  if (t<20.4) pk('p1',19.0,20.2,540,262,540,380); else if (t<22.3) { const k=Math.floor((t-20.4)/.45); const xs=[160,410,660,910]; pk('p1',20.4+k*.45,20.4+k*.45+.4,540,580,xs[Math.min(k,3)],690); } else pk('p1',22.4,23.0,540,880,540,1000);
+  pk('p2',22.5,23.1,540,880,540,1000);
+
+  // 5. personalidade (25-31)
+  show('s5',t,25,31.2,.3);
+  ['c0','c1','c2','c3'].forEach((id,k)=>{ const a=25.3+k*.5, p=eBack(seg(t,a,a+.55));
+    // cartões entram girando (flip) e se empilham
+    ST(id,{top:(260+k*230)+'px', opacity:seg(t,a,a+.2), transform:`perspective(1200px) rotateY(${(1-clamp(p))*90}deg) translateX(${(k%2?1:-1)*(1-clamp(p))*300}px) rotate(${Math.sin(t*2+k)*1.2}deg)`}); });
+  const kn = eIO(seg(t,27.0,28.2));
+  $('knob').style.left = lerp(10,140,kn - .35*eIO(seg(t,28.4,29.2))+.35*eIO(seg(t,29.4,30)))+'px';
+
+  // 6. humano (31-37)
+  show('s6',t,31,37.2,.3);
+  const hp = eOut(seg(t,31.1,31.8));
+  ST('handoff',{transform:`translateY(${(1-hp)*300}px) scale(${lerp(.9,1,hp)})`, opacity:hp,
+    boxShadow:`0 0 0 ${t>32.4?(((t-32.4)%.9)/.9)*40:0}px rgba(242,163,58,${t>32.4?.5*(1-((t-32.4)%.9)/.9):0})`});
+  const ab = eBack(seg(t,32.2,32.6));
+  ST('alertbar',{opacity:seg(t,32.2,32.3), transform:`scale(${clamp(ab,0,1.2)})`, background:`rgba(242,163,58,${.12+.12*Math.max(0,Math.sin(t*9))})`});
+  // a pessoa da equipe entra pela direita e "acena"
+  const pp = eBack(seg(t,33.6,34.3));
+  ST('person',{left:lerp(1200,820,clamp(pp,0,1.15))+'px', top:'1120px', transform:`rotate(${Math.sin((t-34.3)*8)*10*seg(t,34.3,34.5)*(1-seg(t,35.5,36))}deg)`});
+
+  // 7. painel (37-42)
+  show('s7',t,37,42.2,.3);
+  [['k0',133],['k1',922],['k2',82]].forEach(([id,n],k)=>{ const a=37.2+k*.25, p=eBack(seg(t,a,a+.5));
+    ST(id,{opacity:seg(t,a,a+.15), transform:`translateY(${(1-clamp(p))*120}px) scale(${clamp(p,0,1.15)})`});
+    $('kn'+k).textContent = Math.round(n*eOut(seg(t,a+.2,a+1.6))); });
+  const cp = eOut(seg(t,37.9,38.4));
+  ST('chartbox',{opacity:cp, transform:`translateY(${(1-cp)*80}px)`});
+  $('chartmask').style.width = (100 - 100*eIO(seg(t,38.3,40.0))) + '%';
+  const gp = eBack(seg(t,40.0,40.5));
+  ST('gcal',{opacity:seg(t,40,40.1), transform:`scale(${clamp(gp,0,1.2)})`});
+
+  // 8. fechamento (42-45)
+  show('s8',t,41.9,45.5,.25);
+  const b8 = eBack(seg(t,42.0,42.6));
+  ST('brain8',{transform:`scale(${clamp(b8,0,1.3)*(1+.04*Math.sin(t*6))}) rotate(${(1-clamp(b8))*180}deg)`, filter:`drop-shadow(0 0 ${50+20*Math.sin(t*5)}px rgba(76,187,23,.8))`});
+  ['r4','r5'].forEach((r,i)=>{ const p=((t-42-i*.6)%1.2)/1.2; const sz=300+p*600; ST(r,{width:sz+'px',height:sz+'px',left:540-sz/2+'px',top:480-sz/2+'px',opacity:t>42+i*.6?(1-p)*.6:0}); });
+  const n8 = eOut(seg(t,42.4,43.0));
+  ST('name8',{opacity:n8, transform:`scale(${lerp(1.4,1,n8)})`, filter:`blur(${(1-n8)*12}px)`});
+  const g8 = eOut(seg(t,42.9,43.4));
+  ST('tag8',{opacity:g8, transform:`translateY(${(1-g8)*30}px)`});
+  const c8 = eBack(seg(t,43.3,43.8));
+  ST('cta',{opacity:seg(t,43.3,43.4), transform:`scale(${clamp(c8,0,1.2)*(1+.04*Math.max(0,Math.sin((t-43.8)*7)))})`, boxShadow:`0 0 ${40+30*Math.sin(t*7)}px rgba(76,187,23,.6)`});
+
+  // transições: lampejo verde no corte das cenas
+  const cuts=[8,18,25,31,37]; let f=0; cuts.forEach(c=>{ f=Math.max(f, (1-Math.abs(t-c)/.18)); });
+  $('flash').style.opacity = clamp(f)*.35;
+  // varredura verde entre o gancho e a virada
+  const wp = seg(t,3.85,4.35); $('wipe').style.top = (wp<=0||wp>=1)?'1920px':`${lerp(1920,-1920,eIO(wp))}px`;
+
+  caption(t);
+}
+window.render = render;
+render(0);
+</script>
+</body>
+</html>
